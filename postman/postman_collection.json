@@ -657,6 +657,479 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Recurring - Pay early",
+      "description": "Pago adelantado de un cobro recurrente (POST /transactions/{id}/pay-early). Deja la serie cancelada al terminar.",
+      "item": [
+        {
+          "name": "001 - Create monthly recurring expense",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Fecha de hoy (YYYY-MM-DD) usada como fecha de alta de la serie",
+                  "const now = new Date();",
+                  "const pad = n => String(n).padStart(2, '0');",
+                  "pm.environment.set(\"today\", `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const tx = pm.response.json();",
+                  "",
+                  "pm.test(\"Transaction is created as a MONTHLY recurring expense\", function () {",
+                  "    pm.expect(tx.recurrence).to.eql(\"MONTHLY\");",
+                  "    pm.expect(tx.type).to.eql(\"EXPENSE\");",
+                  "    pm.expect(Number(tx.amount)).to.eql(20);",
+                  "});",
+                  "",
+                  "pm.environment.set(\"recurringParentId\", tx.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"CI recurring sub\",\n  \"description\": \"Newman pay-early test\",\n  \"amount\": 20,\n  \"type\": \"EXPENSE\",\n  \"date\": \"{{today}}\",\n  \"recurrence\": \"MONTHLY\",\n  \"accountId\": {{accountId}},\n  \"categoryId\": {{expenseCategoryId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "002 - Get balance before paying early",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const account = pm.response.json();",
+                  "pm.environment.set(\"balanceBeforePayEarly\", Number(account.currentBalance));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{accountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{accountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "003 - Pay recurring expense early - Success",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const child = pm.response.json();",
+                  "",
+                  "pm.test(\"A new child transaction is generated (not the parent)\", function () {",
+                  "    pm.expect(child.id).to.be.a(\"number\");",
+                  "    pm.expect(child.id).to.not.eql(Number(pm.environment.get(\"recurringParentId\")));",
+                  "});",
+                  "",
+                  "pm.test(\"Child copies title, amount and type from the series\", function () {",
+                  "    pm.expect(child.title).to.eql(\"CI recurring sub\");",
+                  "    pm.expect(Number(child.amount)).to.eql(20);",
+                  "    pm.expect(child.type).to.eql(\"EXPENSE\");",
+                  "});",
+                  "",
+                  "pm.test(\"Child is dated today and is not recurring itself\", function () {",
+                  "    pm.expect(child.date).to.eql(pm.environment.get(\"today\"));",
+                  "    pm.expect(child.recurrence).to.eql(\"NONE\");",
+                  "});",
+                  "",
+                  "pm.environment.set(\"payEarlyChildId\", child.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/{{recurringParentId}}/pay-early",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "{{recurringParentId}}",
+                "pay-early"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "004 - Balance is reduced by the paid amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Balance decreased by 20\", function () {",
+                  "    const before = Number(pm.environment.get(\"balanceBeforePayEarly\"));",
+                  "    const after = Number(pm.response.json().currentBalance);",
+                  "    pm.expect(after).to.be.closeTo(before - 20, 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{accountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{accountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "005 - Next recurrence date is moved one period forward",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Replica LocalDate.plusMonths de Java (ajusta al último día del mes si no existe)",
+                  "function plusMonths(isoDate, months) {",
+                  "    const [y, m, d] = isoDate.split('-').map(Number);",
+                  "    const target = new Date(Date.UTC(y, m - 1 + months, 1));",
+                  "    const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();",
+                  "    target.setUTCDate(Math.min(d, lastDay));",
+                  "    return target.toISOString().slice(0, 10);",
+                  "}",
+                  "",
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const parentId = Number(pm.environment.get(\"recurringParentId\"));",
+                  "const parent = pm.response.json().find(p => p.id === parentId);",
+                  "",
+                  "pm.test(\"Series is still listed as active\", function () {",
+                  "    pm.expect(parent, \"recurring parent in tree\").to.be.an(\"object\");",
+                  "});",
+                  "",
+                  "pm.test(\"nextRecurrenceDate advanced from today+1 month to today+2 months\", function () {",
+                  "    pm.expect(parent.nextRecurrenceDate).to.eql(plusMonths(pm.environment.get(\"today\"), 2));",
+                  "});",
+                  "",
+                  "pm.test(\"Paid child is linked to the series\", function () {",
+                  "    const childId = Number(pm.environment.get(\"payEarlyChildId\"));",
+                  "    pm.expect(parent.childTransactions.map(c => c.id)).to.include(childId);",
+                  "    pm.expect(parent.childTransactions).to.have.lengthOf(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/recurring-tree/{{accountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "recurring-tree",
+                "{{accountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "006 - Pay early a non-recurring transaction - Bad Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Error message explains the series is not active\", function () {",
+                  "    pm.expect(pm.response.json().message).to.include(\"no es una serie recurrente activa\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/{{payEarlyChildId}}/pay-early",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "{{payEarlyChildId}}",
+                "pay-early"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "007 - Pay early without token - Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request without token is rejected\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/{{recurringParentId}}/pay-early",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "{{recurringParentId}}",
+                "pay-early"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "008 - Balance unchanged after rejected requests",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Balance is still before - 20 (no double charge)\", function () {",
+                  "    const before = Number(pm.environment.get(\"balanceBeforePayEarly\"));",
+                  "    pm.expect(Number(pm.response.json().currentBalance)).to.be.closeTo(before - 20, 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{accountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{accountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "009 - Cleanup - Cancel recurring series",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/{{recurringParentId}}/cancel-recurrence",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "{{recurringParentId}}",
+                "cancel-recurrence"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "description": "Borra el usuario de CI y todos sus datos (cuentas, movimientos, deudas) para no dejar basura en la base de datos.",
+      "item": [
+        {
+          "name": "001 - Delete CI test user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204 - user and data deleted\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "002 - Deleted user can no longer log in",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login fails for the deleted CI user\", function () {",
+                  "    pm.expect(pm.response.code).to.be.within(400, 499);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{testEmail}}\",\n    \"password\": \"{{testPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "auth": {

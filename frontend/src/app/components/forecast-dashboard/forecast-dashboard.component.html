@@ -41,7 +41,8 @@
   } @else {
     <div class="forecast-grid">
       <app-fixed-expenses-card
-        [fixedExpenses]="fixedExpensesData?.fixedExpenses ?? []">
+        [fixedExpenses]="fixedExpensesData?.fixedExpenses ?? []"
+        (expensePaid)="onExpensePaid()">
       </app-fixed-expenses-card>
 
       <app-forecast-balance-chart [forecast]="forecastBalanceData"></app-forecast-balance-chart>

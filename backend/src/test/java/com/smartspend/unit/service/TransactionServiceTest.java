@@ -1551,4 +1551,104 @@ public class TransactionServiceTest {
         assertEquals("Unauthorized to cancel this recurring transaction", exception.getMessage());
         verify(transactionRepository, never()).save(any(Transaction.class));
     }
+
+    private Transaction buildRecurringParent(User owner, BigDecimal balance, LocalDate nextDate) {
+        BankAccount account = new BankAccount(owner, "Test Account", balance);
+        Transaction parent = new Transaction();
+        parent.setId(10L);
+        parent.setTitle("Netflix");
+        parent.setAmount(new BigDecimal("15.99"));
+        parent.setType(TransactionType.EXPENSE);
+        parent.setIsRecurringSeriesParent(true);
+        parent.setRecurrence(Recurrence.MONTHLY);
+        parent.setNextRecurrenceDate(nextDate);
+        parent.setAccount(account);
+        return parent;
+    }
+
+    @Test
+    @DisplayName("Should pay a recurring transaction early: child dated today, balance updated, next date advanced")
+    void shouldPayRecurringTransactionEarly() {
+        String userEmail = "test@example.com";
+        User user = new User();
+        user.setUserId(1L);
+        user.setUserEmail(userEmail);
+
+        LocalDate nextDate = LocalDate.now().plusDays(5);
+        Transaction parent = buildRecurringParent(user, new BigDecimal("100.00"), nextDate);
+
+        when(userRepository.findByUserEmail(userEmail)).thenReturn(Optional.of(user));
+        when(transactionRepository.findById(10L)).thenReturn(Optional.of(parent));
+        when(transactionRepository.save(any(Transaction.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        transactionService.payRecurrenceEarly(10L, userEmail);
+
+        org.mockito.ArgumentCaptor<Transaction> captor = org.mockito.ArgumentCaptor.forClass(Transaction.class);
+        verify(transactionRepository, org.mockito.Mockito.times(2)).save(captor.capture());
+        Transaction child = captor.getAllValues().get(0);
+
+        assertEquals(LocalDate.now(), child.getDate());
+        assertEquals(Recurrence.NONE, child.getRecurrence());
+        assertEquals(parent, child.getParentTransaction());
+        assertEquals(new BigDecimal("100.00"), child.getBeforeBalance());
+        assertEquals(new BigDecimal("84.01"), parent.getAccount().getCurrentBalance());
+        assertEquals(nextDate.plusMonths(1), parent.getNextRecurrenceDate());
+    }
+
+    @Test
+    @DisplayName("Should reject paying early a transaction that is not an active recurring series")
+    void shouldRejectPayEarlyForNonRecurringTransaction() {
+        String userEmail = "test@example.com";
+        User user = new User();
+        user.setUserId(1L);
+        user.setUserEmail(userEmail);
+
+        Transaction parent = buildRecurringParent(user, new BigDecimal("100.00"), null);
+        parent.setIsRecurringSeriesParent(false);
+        parent.setRecurrence(Recurrence.NONE);
+
+        when(userRepository.findByUserEmail(userEmail)).thenReturn(Optional.of(user));
+        when(transactionRepository.findById(10L)).thenReturn(Optional.of(parent));
+
+        assertThrows(IllegalArgumentException.class, () -> transactionService.payRecurrenceEarly(10L, userEmail));
+        verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    @Test
+    @DisplayName("Should reject paying early when the recurrence end date has passed")
+    void shouldRejectPayEarlyWhenRecurrenceEnded() {
+        String userEmail = "test@example.com";
+        User user = new User();
+        user.setUserId(1L);
+        user.setUserEmail(userEmail);
+
+        Transaction parent = buildRecurringParent(user, new BigDecimal("100.00"), LocalDate.now().plusDays(5));
+        parent.setRecurrenceEndDate(LocalDate.now());
+
+        when(userRepository.findByUserEmail(userEmail)).thenReturn(Optional.of(user));
+        when(transactionRepository.findById(10L)).thenReturn(Optional.of(parent));
+
+        assertThrows(IllegalArgumentException.class, () -> transactionService.payRecurrenceEarly(10L, userEmail));
+        verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    @Test
+    @DisplayName("Should reject paying early a recurring transaction from another user")
+    void shouldRejectPayEarlyFromAnotherUser() {
+        String userEmail = "owner@example.com";
+        User owner = new User();
+        owner.setUserId(1L);
+        owner.setUserEmail(userEmail);
+        User another = new User();
+        another.setUserId(2L);
+
+        Transaction parent = buildRecurringParent(another, new BigDecimal("100.00"), LocalDate.now().plusDays(5));
+
+        when(userRepository.findByUserEmail(userEmail)).thenReturn(Optional.of(owner));
+        when(transactionRepository.findById(10L)).thenReturn(Optional.of(parent));
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> transactionService.payRecurrenceEarly(10L, userEmail));
+        assertEquals("Unauthorized to pay this recurring transaction", ex.getMessage());
+        verify(transactionRepository, never()).save(any(Transaction.class));
+    }
 }

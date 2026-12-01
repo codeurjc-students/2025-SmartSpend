@@ -1,3 +1,4 @@
+import { ConfirmDialogService } from '../../services/confirm-dialog/confirm-dialog.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -53,6 +54,7 @@ export class DashboardComponent implements OnInit {
   isLoadingPendingDebts = false;
   fixedExpenses: Transaction[] = [];
   isLoadingFixedExpenses = false;
+  payingFixedExpenseId: number | null = null;
 
   monthlyBalanceChartData: ChartConfiguration<'bar'>['data'] | null = null;
   isLoadingMonthlyBalance = false;
@@ -99,7 +101,8 @@ export class DashboardComponent implements OnInit {
     private analysisService: AnalysisService,
     private chartsService: ChartsService,
     private transactionService: TransactionService,
-    private router: Router
+    private router: Router,
+    private confirmDialog: ConfirmDialogService
   ) {}
 
   ngOnInit(): void {
@@ -389,6 +392,33 @@ export class DashboardComponent implements OnInit {
       return new Date(now.getFullYear(), now.getMonth(), next.getDate());
     }
     return next;
+  }
+
+  /** Marca como pagado hoy el cobro pendiente de este mes de un gasto fijo */
+  async payFixedExpenseEarly(tx: Transaction, event: Event): Promise<void> {
+    event.stopPropagation();
+    if (!tx.id || this.payingFixedExpenseId) return;
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Marcar como pagado',
+      message: `Se registrará hoy el pago de "${tx.title}" y se descontará del saldo de la cuenta. El siguiente cobro pasará al próximo periodo.`,
+      highlight: new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(tx.amount ?? 0)),
+      confirmText: 'Marcar pagado',
+      tone: 'success'
+    });
+    if (!confirmed) return;
+
+    this.payingFixedExpenseId = tx.id;
+    this.transactionService.payRecurrenceEarly(tx.id).subscribe({
+      next: () => {
+        this.payingFixedExpenseId = null;
+        this.onTransactionDeletedSuccess(); // recarga saldo, gastos fijos, balance mensual y deudas
+        this.transactionListComponent?.refreshTransactions();
+      },
+      error: (err) => {
+        this.payingFixedExpenseId = null;
+        this.confirmDialog.alert({ title: 'No se pudo registrar el pago', message: err?.error?.message || 'Inténtalo de nuevo en unos segundos.' });
+      }
+    });
   }
 
   trackByTransactionId(index: number, tx: Transaction): number {
