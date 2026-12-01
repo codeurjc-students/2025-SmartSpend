@@ -480,3 +480,10 @@
 
 :host-context(html.light-theme) .tx-tag { color: #475569; background: #f1f5f9; }
 :host-context(html.light-theme) .tx-tag--cash { color: #15803d; background: #dcfce7; }
+
+/* El importe y la fecha no se parten (evita "€" huérfano en móvil) */
+.transaction-amount-block .transaction-date,
+.transaction-amount-block .transaction-amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

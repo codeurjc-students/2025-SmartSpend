@@ -239,7 +239,7 @@
           </div>
           <!-- Método: banco/tarjeta o efectivo (no en traspasos) -->
           @if (!isTransferSelected) {
-            <div class="cash-method">
+            <div class="cash-method md:col-span-2">
               <span class="block text-sm text-slate-400 mb-1" id="cash-method-label">
                 {{ transactionForm.get('type')?.value === 'INCOME' ? '¿Dónde entra el dinero?' : '¿Cómo lo pagas?' }}
               </span>

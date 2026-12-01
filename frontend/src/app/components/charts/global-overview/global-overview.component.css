@@ -247,3 +247,8 @@
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* Texto secundario legible sobre fondo claro (contraste >= 4.5:1) */
+:host-context(html.light-theme) {
+  --muted: #64748b;
+}

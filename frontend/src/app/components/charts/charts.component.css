@@ -110,17 +110,14 @@
   margin: 0 0 1rem;
 }
 
-.account-detail-kicker {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-accent-teal);
+.account-detail-heading p {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+  color: #94a3b8;
 }
 
 .account-detail-heading h2 {
-  margin: 0.2rem 0 0;
+  margin: 0;
   font-size: 1.35rem;
   font-weight: 700;
 }
@@ -317,4 +314,8 @@
   .report-btn { width: 100%; justify-content: center; }
   .report-actions { flex-direction: column-reverse; }
   .report-actions button { width: 100%; justify-content: center; }
+}
+
+:host-context(html.light-theme) .account-detail-heading p {
+  color: #64748b;
 }

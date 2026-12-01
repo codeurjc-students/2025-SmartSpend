@@ -191,3 +191,8 @@
   .cash-actions { flex-direction: column-reverse; }
   .cash-actions .cash-btn { width: 100%; }
 }
+
+/* Texto secundario legible sobre fondo claro (contraste >= 4.5:1) */
+:host-context(html.light-theme) {
+  --muted: #64748b;
+}
