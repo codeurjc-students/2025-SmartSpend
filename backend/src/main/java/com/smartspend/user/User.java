@@ -40,6 +40,10 @@ public class User {
     @JsonBackReference
     private List<Category> userCategories;
 
+    /** Meta de ahorro mensual opcional (null = sin meta) */
+    @Column(name = "monthly_savings_goal", precision = 10, scale = 2)
+    private java.math.BigDecimal monthlySavingsGoal;
+
     @Column(name = "privacy_policy_accepted", nullable = false)
     @Builder.Default
     private Boolean privacyPolicyAccepted = false;

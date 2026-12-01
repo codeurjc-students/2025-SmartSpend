@@ -2,8 +2,8 @@
   <header class="budgets-header">
     <div class="header-copy">
       <p class="kicker">Control de gasto</p>
-      <h1>Presupuestos</h1>
-      <p class="subtitle">Pon un límite mensual por categoría o para todo el mes. Se suman los gastos de todas tus cuentas; los traspasos entre cuentas no cuentan.</p>
+      <h1>Presupuestos y ahorro</h1>
+      <p class="subtitle">Mira cuánto te queda de lo que ingresas y pon límites mensuales por categoría o para todo el mes. Se suman todas tus cuentas; los traspasos entre ellas no cuentan.</p>
     </div>
 
     <div class="month-switcher" aria-label="Cambiar de mes">
@@ -28,6 +28,93 @@
   } @else if (error && !overview) {
     <div class="state-card state-card--error">{{ error }}</div>
   } @else if (overview) {
+
+    <!-- ===== Ahorro del mes ===== -->
+    @if (savings; as sv) {
+      <article class="savings-card" [class.is-negative]="sv.savings < 0">
+        <div class="savings-main">
+          <div class="savings-head">
+            <p class="card-kicker">Ahorro del mes</p>
+            @if (sv.savingsRate !== null) {
+              <span class="rate-pill" [class.is-negative]="sv.savings < 0">
+                {{ sv.savings < 0 ? 'Gastas más de lo que ingresas' : 'Ahorras el ' + sv.savingsRate + ' % de tus ingresos' }}
+              </span>
+            }
+          </div>
+
+          <p class="savings-amount">{{ sv.savings | currency:'EUR':'symbol':'1.2-2':'es' }}</p>
+
+          <dl class="savings-flow">
+            <div>
+              <dt>Ingresos</dt>
+              <dd class="flow-in">{{ sv.income | currency:'EUR':'symbol':'1.2-2':'es' }}</dd>
+            </div>
+            <div>
+              <dt>Gastos</dt>
+              <dd class="flow-out">{{ sv.expenses | currency:'EUR':'symbol':'1.2-2':'es' }}</dd>
+            </div>
+          </dl>
+
+          @if (sv.goal !== null) {
+            <div class="goal-block">
+              <div class="goal-head">
+                <span>Meta: <strong>{{ sv.goal | currency:'EUR':'symbol':'1.2-2':'es' }}</strong> al mes</span>
+                <div class="card-actions">
+                  <button type="button" class="icon-btn" (click)="openGoalEditor()" aria-label="Editar meta de ahorro">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  </button>
+                  <button type="button" class="icon-btn icon-btn--danger" (click)="removeGoal()" aria-label="Quitar meta de ahorro">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="progress" [attr.data-status]="sv.goalPercentage >= 100 ? 'OK' : 'GOAL'" role="progressbar" [attr.aria-valuenow]="sv.goalPercentage" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Meta de ahorro al ' + sv.goalPercentage + ' %'">
+                <div class="progress-fill" [style.width.%]="goalBarWidth()"></div>
+              </div>
+              <p class="goal-caption">
+                @if (sv.goalPercentage >= 100) {
+                  🎉 Meta conseguida
+                } @else if (sv.savings <= 0) {
+                  Aún no has ahorrado nada este mes
+                } @else {
+                  {{ sv.goalPercentage }} % de tu meta · faltan {{ (sv.goal - sv.savings) | currency:'EUR':'symbol':'1.2-2':'es' }}
+                }
+              </p>
+            </div>
+          } @else {
+            <button type="button" class="link-btn goal-add" (click)="openGoalEditor()">+ Definir una meta de ahorro mensual</button>
+          }
+        </div>
+
+        <div class="savings-history">
+          <div class="history-head">
+            <p class="card-kicker">Últimos 6 meses</p>
+            <span class="history-total" [class.is-negative]="sv.accumulated < 0">
+              Acumulado <strong>{{ sv.accumulated | currency:'EUR':'symbol':'1.0-0':'es' }}</strong>
+            </span>
+          </div>
+          <div class="history-chart" [class.has-negative]="historyHasNegative" [class.has-positive]="historyHasPositive" role="list">
+            @for (m of sv.history; track m.year * 100 + m.month) {
+              <div class="history-col" role="listitem" [class.is-selected]="isSelectedMonth(m)" [attr.aria-label]="historyLabel(m)" [title]="historyLabel(m)">
+                <div class="history-bar-area">
+                  <div class="history-half history-half--pos">
+                    @if (m.savings > 0) {
+                      <div class="history-bar" [style.height.%]="historyBarHeight(m)"></div>
+                    }
+                  </div>
+                  <div class="history-half history-half--neg">
+                    @if (m.savings < 0) {
+                      <div class="history-bar history-bar--neg" [style.height.%]="historyBarHeight(m)"></div>
+                    }
+                  </div>
+                </div>
+                <span class="history-month">{{ monthShort(m) }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </article>
+    }
 
     <!-- ===== Total mensual ===== -->
     @if (overview.total; as total) {
@@ -168,11 +255,15 @@
           </select>
         }
 
+        @if (ed.mode === 'savings-goal') {
+          <p class="form-hint">Cuánto te gustaría que te sobrara cada mes (ingresos menos gastos). Lo verás como una barra de progreso.</p>
+        }
+
         @if (ed.mode === 'create-total' || (ed.mode === 'edit' && !ed.budget?.categoryId)) {
           <p class="form-hint">Se compara con todo lo que gastes en el mes, en cualquier categoría y cuenta.</p>
         }
 
-        <label for="budget-amount">Límite mensual</label>
+        <label for="budget-amount">{{ ed.mode === 'savings-goal' ? 'Meta mensual' : 'Límite mensual' }}</label>
         <div class="amount-field">
           <input
             id="budget-amount"

@@ -116,4 +116,20 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
            @Param("userId") Long userId,
            @Param("dateFrom") LocalDate dateFrom,
            @Param("dateTo") LocalDate dateTo);
+
+       /**
+        * Ingresos y gastos de un usuario en un rango de fechas, sumando todas sus cuentas.
+        * Excluye traspasos y ajustes de deudas (excludeFromStats); en gastos usa la parte efectiva.
+        * Devuelve filas [TransactionType, total (BigDecimal)].
+        */
+       @Query("SELECT t.type, SUM(CASE WHEN t.type = com.smartspend.transaction.TransactionType.EXPENSE " +
+              "THEN COALESCE(t.effectiveAmount, t.amount) ELSE t.amount END) FROM Transaction t " +
+              "WHERE t.account.user.userId = :userId " +
+              "AND t.date BETWEEN :dateFrom AND :dateTo " +
+              "AND (t.excludeFromStats IS NULL OR t.excludeFromStats = false) " +
+              "GROUP BY t.type")
+       List<Object[]> sumByTypeForUser(
+           @Param("userId") Long userId,
+           @Param("dateFrom") LocalDate dateFrom,
+           @Param("dateTo") LocalDate dateTo);
 }

@@ -1781,6 +1781,400 @@
       ]
     },
     {
+      "name": "Savings",
+      "description": "Ahorro mensual (/api/v1/savings): ingresos - gastos de todas las cuentas, histórico de 6 meses y meta de ahorro opcional.",
+      "item": [
+        {
+          "name": "001 - Get savings overview without goal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const sv = pm.response.json();",
+                  "pm.test(\"Savings = income - expenses\", function () {",
+                  "    pm.expect(Number(sv.savings)).to.be.closeTo(Number(sv.income) - Number(sv.expenses), 0.001);",
+                  "});",
+                  "",
+                  "pm.test(\"Expenses of the month include the CI expenses created before\", function () {",
+                  "    // Pay-early (20 + 20) y gasto de presupuestos (85) son de este mes",
+                  "    pm.expect(Number(sv.expenses)).to.be.at.least(125);",
+                  "});",
+                  "",
+                  "pm.test(\"No goal yet\", function () {",
+                  "    pm.expect(sv.goal).to.eql(null);",
+                  "    pm.expect(sv.goalPercentage).to.eql(0);",
+                  "});",
+                  "",
+                  "pm.test(\"History has 6 months ending in the requested month\", function () {",
+                  "    pm.expect(sv.history).to.have.lengthOf(6);",
+                  "    const last = sv.history[5];",
+                  "    pm.expect(last.year).to.eql(Number(pm.environment.get(\"currentYear\")));",
+                  "    pm.expect(last.month).to.eql(Number(pm.environment.get(\"currentMonth\")));",
+                  "    const sum = sv.history.reduce((acc, m) => acc + Number(m.savings), 0);",
+                  "    pm.expect(Number(sv.accumulated)).to.be.closeTo(sum, 0.001);",
+                  "});",
+                  "pm.environment.set(\"savingsBefore\", Number(sv.savings));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/savings?year={{currentYear}}&month={{currentMonth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "savings"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "month",
+                  "value": "{{currentMonth}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "002 - Add income this month",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"CI salary\",\n  \"description\": \"Newman savings test\",\n  \"amount\": 500,\n  \"type\": \"INCOME\",\n  \"date\": \"{{today}}\",\n  \"recurrence\": \"NONE\",\n  \"accountId\": {{accountId}},\n  \"categoryId\": {{incomeCategoryId}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "003 - Set savings goal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Goal is returned\", function () {",
+                  "    pm.expect(Number(pm.response.json().goal)).to.eql(1000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/savings/goal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "savings",
+                "goal"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "004 - Overview reflects income and goal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const sv = pm.response.json();",
+                  "pm.test(\"Savings increased by the new income\", function () {",
+                  "    pm.expect(Number(sv.savings)).to.be.closeTo(Number(pm.environment.get(\"savingsBefore\")) + 500, 0.001);",
+                  "});",
+                  "",
+                  "pm.test(\"Goal and progress are reported\", function () {",
+                  "    pm.expect(Number(sv.goal)).to.eql(1000);",
+                  "    const expected = Number(sv.savings) > 0 ? Math.round(Number(sv.savings) / 10) : 0;",
+                  "    pm.expect(sv.goalPercentage).to.eql(expected);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/savings?year={{currentYear}}&month={{currentMonth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "savings"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "month",
+                  "value": "{{currentMonth}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "005 - Set invalid goal - Bad Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/savings/goal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "savings",
+                "goal"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": -5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "006 - Invalid month - Bad Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/savings?year=2026&month=13",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "savings"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026"
+                },
+                {
+                  "key": "month",
+                  "value": "13"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "007 - Remove savings goal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/savings/goal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "savings",
+                "goal"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "008 - Goal is gone",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 and goal is null\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().goal).to.eql(null);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/savings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "savings"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "009 - Savings without token - Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request without token is rejected\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/savings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "savings"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Cleanup",
       "description": "Borra el usuario de CI y todos sus datos (cuentas, movimientos, deudas) para no dejar basura en la base de datos.",
       "item": [

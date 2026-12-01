@@ -1,15 +1,17 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Subject, forkJoin, takeUntil } from 'rxjs';
+import { Observable, Subject, forkJoin, takeUntil } from 'rxjs';
 
 import { BudgetOverview, BudgetStatus } from '../../interfaces/budget.interface';
 import { Category } from '../../interfaces/category.interface';
 import { BudgetService } from '../../services/budget/budget.service';
+import { SavingsService } from '../../services/savings/savings.service';
+import { SavingsMonth, SavingsOverview } from '../../interfaces/savings.interface';
 import { CategoryService } from '../../services/category/category.service';
 import { ConfirmDialogService } from '../../services/confirm-dialog/confirm-dialog.service';
 
-type EditorMode = 'create-category' | 'create-total' | 'edit';
+type EditorMode = 'create-category' | 'create-total' | 'edit' | 'savings-goal';
 
 interface BudgetEditor {
   mode: EditorMode;
@@ -29,6 +31,7 @@ interface BudgetEditor {
 })
 export class BudgetsComponent implements OnInit, OnDestroy {
   overview: BudgetOverview | null = null;
+  savings: SavingsOverview | null = null;
   expenseCategories: Category[] = [];
   loading = true;
   error: string | null = null;
@@ -44,6 +47,7 @@ export class BudgetsComponent implements OnInit, OnDestroy {
 
   constructor(
     private readonly budgetService: BudgetService,
+    private readonly savingsService: SavingsService,
     private readonly categoryService: CategoryService,
     private readonly confirmDialog: ConfirmDialogService
   ) {
@@ -55,12 +59,14 @@ export class BudgetsComponent implements OnInit, OnDestroy {
     this.loading = true;
     forkJoin({
       overview: this.budgetService.getOverview(this.year, this.month),
+      savings: this.savingsService.getOverview(this.year, this.month),
       categories: this.categoryService.getCategoriesForType('EXPENSE')
     })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: ({ overview, categories }) => {
+        next: ({ overview, savings, categories }) => {
           this.overview = overview;
+          this.savings = savings;
           this.expenseCategories = categories;
           this.loading = false;
         },
@@ -102,11 +108,15 @@ export class BudgetsComponent implements OnInit, OnDestroy {
   }
 
   reload(): void {
-    this.budgetService.getOverview(this.year, this.month)
+    forkJoin({
+      overview: this.budgetService.getOverview(this.year, this.month),
+      savings: this.savingsService.getOverview(this.year, this.month)
+    })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (overview) => {
+        next: ({ overview, savings }) => {
           this.overview = overview;
+          this.savings = savings;
           this.error = null;
         },
         error: (err) => this.error = err?.error?.message || 'No se pudieron cargar los presupuestos.'
@@ -158,6 +168,69 @@ export class BudgetsComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ---------------------------------------------------------------- ahorro
+
+  /** Altura de cada barra del histórico relativa al mayor valor absoluto (0-100) */
+  historyBarHeight(m: SavingsMonth): number {
+    const max = Math.max(...(this.savings?.history.map(h => Math.abs(Number(h.savings))) ?? [0]), 1);
+    return Math.max(Math.round((Math.abs(Number(m.savings)) / max) * 100), Number(m.savings) === 0 ? 0 : 4);
+  }
+
+  /** Hay algún mes con ahorro negativo: el gráfico necesita mitad inferior */
+  get historyHasNegative(): boolean {
+    return this.savings?.history.some(h => Number(h.savings) < 0) ?? false;
+  }
+
+  get historyHasPositive(): boolean {
+    return this.savings?.history.some(h => Number(h.savings) > 0) ?? false;
+  }
+
+  monthShort(m: SavingsMonth): string {
+    return new Date(m.year, m.month - 1, 1).toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+  }
+
+  isSelectedMonth(m: SavingsMonth): boolean {
+    return m.year === this.year && m.month === this.month;
+  }
+
+  historyLabel(m: SavingsMonth): string {
+    const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n));
+    const name = new Date(m.year, m.month - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+    return `${name}: ahorro ${eur(m.savings)} (ingresos ${eur(m.income)}, gastos ${eur(m.expenses)})`;
+  }
+
+  goalBarWidth(): number {
+    return Math.min(this.savings?.goalPercentage ?? 0, 100);
+  }
+
+  openGoalEditor(): void {
+    this.editor = {
+      mode: 'savings-goal',
+      categoryId: null,
+      amount: this.savings?.goal != null ? Number(this.savings.goal) : null,
+      saving: false,
+      error: null
+    };
+  }
+
+  async removeGoal(): Promise<void> {
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Quitar meta de ahorro',
+      message: 'Dejarás de ver el progreso hacia tu meta. Tu ahorro se seguirá calculando igual.',
+      confirmText: 'Quitar meta',
+      tone: 'danger'
+    });
+    if (!confirmed) return;
+
+    this.savingsService.removeGoal().pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => this.reload(),
+      error: (err) => this.confirmDialog.alert({
+        title: 'No se pudo quitar la meta',
+        message: err?.error?.message || 'Inténtalo de nuevo en unos segundos.'
+      })
+    });
+  }
+
   abs(value: number): number {
     return Math.abs(Number(value));
   }
@@ -206,6 +279,7 @@ export class BudgetsComponent implements OnInit, OnDestroy {
 
   get editorTitle(): string {
     if (!this.editor) return '';
+    if (this.editor.mode === 'savings-goal') return 'Meta de ahorro mensual';
     if (this.editor.mode === 'create-total') return 'Límite total mensual';
     if (this.editor.mode === 'create-category') return 'Nuevo presupuesto';
     return this.editor.budget?.categoryName
@@ -230,12 +304,14 @@ export class BudgetsComponent implements OnInit, OnDestroy {
     ed.saving = true;
     ed.error = null;
 
-    const request$ = ed.mode === 'edit'
-      ? this.budgetService.update(ed.budget!.id, amount)
-      : this.budgetService.create({
-          categoryId: ed.mode === 'create-total' ? null : Number(ed.categoryId),
-          amount
-        });
+    const request$: Observable<unknown> = ed.mode === 'savings-goal'
+      ? this.savingsService.setGoal(amount)
+      : ed.mode === 'edit'
+        ? this.budgetService.update(ed.budget!.id, amount)
+        : this.budgetService.create({
+            categoryId: ed.mode === 'create-total' ? null : Number(ed.categoryId),
+            amount
+          });
 
     request$.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
@@ -244,7 +320,7 @@ export class BudgetsComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         ed.saving = false;
-        ed.error = err?.error?.message || 'No se pudo guardar el presupuesto.';
+        ed.error = err?.error?.message || (ed.mode === 'savings-goal' ? 'No se pudo guardar la meta.' : 'No se pudo guardar el presupuesto.');
       }
     });
   }

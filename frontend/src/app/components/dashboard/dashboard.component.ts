@@ -57,8 +57,9 @@ export class DashboardComponent implements OnInit {
   fixedExpenses: Transaction[] = [];
   isLoadingFixedExpenses = false;
   payingFixedExpenseId: number | null = null;
-  /** Presupuestos del mes actual al 80 % o más (franja de avisos) */
-  budgetAlerts: BudgetStatus[] = [];
+  /** Presupuestos del mes actual para la caja del dashboard (total primero, luego por % usado) */
+  budgetItems: BudgetStatus[] = [];
+  budgetsLoaded = false;
 
   monthlyBalanceChartData: ChartConfiguration<'bar'>['data'] | null = null;
   isLoadingMonthlyBalance = false;
@@ -113,7 +114,7 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void {
     this.loadUserAccounts();
     this.loadPendingDebtsSummary();
-    this.loadBudgetAlerts();
+    this.loadBudgets();
 
     // Suscribirse a cambios en la cuenta activa
     this.activeAccountService.activeAccount$.subscribe(account => {
@@ -292,34 +293,30 @@ export class DashboardComponent implements OnInit {
     }
 
     this.loadPendingDebtsSummary();
-    this.loadBudgetAlerts();
+    this.loadBudgets();
 
     setTimeout(() => this.successMessage = '', 3000);
   }
 
-  /** Nivel más grave de la franja de avisos */
-  get budgetAlertLevel(): 'WARNING' | 'EXCEEDED' {
-    return this.budgetAlerts.some(a => a.status === 'EXCEEDED') ? 'EXCEEDED' : 'WARNING';
-  }
-
-  private loadBudgetAlerts(): void {
+  private loadBudgets(): void {
     this.budgetService.getOverview().subscribe({
       next: (overview) => {
-        const all = [...(overview.total ? [overview.total] : []), ...overview.categories];
-        this.budgetAlerts = all
-          .filter(b => b.status !== 'OK')
-          .sort((a, b) => b.percentage - a.percentage)
-          .slice(0, 4);
+        const categories = [...overview.categories].sort((a, b) => b.percentage - a.percentage);
+        this.budgetItems = [...(overview.total ? [overview.total] : []), ...categories];
+        this.budgetsLoaded = true;
       },
-      // Los avisos son secundarios: si falla, no se muestra la franja
-      error: () => this.budgetAlerts = []
+      // Secundario: si falla, se muestra el estado vacío
+      error: () => {
+        this.budgetItems = [];
+        this.budgetsLoaded = true;
+      }
     });
   }
 
   onTransactionDeletedSuccess(): void {
     console.log('Dashboard: Transacción eliminada exitosamente. Recargando cuentas para actualizar el saldo.');
     this.loadUserAccounts();
-    this.loadBudgetAlerts();
+    this.loadBudgets();
 
     if (this.activeAccount?.id) {
       this.loadFixedExpenses(this.activeAccount.id);
