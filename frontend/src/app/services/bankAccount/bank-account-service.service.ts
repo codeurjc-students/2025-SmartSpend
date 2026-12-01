@@ -8,6 +8,8 @@ export interface BankAccount {
   id: number;
   accountName: string; // Cambiar de 'name' a 'accountName'
   currentBalance: number; // Cambiar de 'balance' a 'currentBalance'
+  /** Efectivo asociado a la cuenta (retiradas de cajero, cobros en mano). Puede ser negativo */
+  cashBalance: number;
   createdAt?: string; // Añadir campo de fecha
   accountTransactions?: any[]; // Usar any[] para evitar conflictos
 }
@@ -15,6 +17,19 @@ export interface BankAccount {
 export interface CreateBankAccount {
   accountName: string; // Cambiar String a string
   initialBalance: number;
+  /** Efectivo que se tiene ahora (opcional, 0 por defecto) */
+  initialCash?: number;
+}
+
+export interface CashOperation {
+  amount: number;
+  /** YYYY-MM-DD; hoy por defecto */
+  date?: string;
+}
+
+export interface BalanceAdjustment {
+  target: 'BANK' | 'CASH';
+  newBalance: number;
 }
 
 
@@ -40,6 +55,21 @@ export class BankAccountServiceService {
   createBankAccount(create: CreateBankAccount): Observable<BankAccount>{
     
     return this.http.post<BankAccount>(`${this.apiUrl}/accounts`, create);
+  }
+
+  /** Retirar efectivo del cajero: banco -, efectivo + (no cuenta como gasto) */
+  withdrawCash(accountId: number, op: CashOperation): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/accounts/${accountId}/cash/withdraw`, op);
+  }
+
+  /** Ingresar efectivo en el banco: efectivo -, banco + (no cuenta como ingreso) */
+  depositCash(accountId: number, op: CashOperation): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/accounts/${accountId}/cash/deposit`, op);
+  }
+
+  /** Cuadrar el saldo del banco o del efectivo (ajuste fuera de estadísticas) */
+  adjustBalance(accountId: number, adjustment: BalanceAdjustment): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/accounts/${accountId}/adjust`, adjustment);
   }
 
   deleteBankAccount(accountId: number): Observable<void>{

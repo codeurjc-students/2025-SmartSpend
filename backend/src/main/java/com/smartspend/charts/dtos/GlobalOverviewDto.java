@@ -16,6 +16,8 @@ public record GlobalOverviewDto(
     int year,
     Integer month,
     BigDecimal totalBalance,
+    /** Suma del efectivo de todas las cuentas (se muestra aparte del saldo bancario) */
+    BigDecimal totalCash,
     BigDecimal income,
     BigDecimal expenses,
     BigDecimal net,
@@ -27,6 +29,7 @@ public record GlobalOverviewDto(
         Long id,
         String name,
         BigDecimal balance,
+        BigDecimal cashBalance,
         BigDecimal income,
         BigDecimal expenses,
         BigDecimal net,

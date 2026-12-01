@@ -36,9 +36,10 @@ export class TransactionService {
     return this.http.get<Transaction>(`${this.apiUrl}/transactions/${transactionId}`);
   }
 
-  markDebtAsPaid(transactionId: number, debtId: number): Observable<Transaction> {
+  /** receivedInCash: el amigo pagó su parte en efectivo (sube el efectivo) o por banco */
+  markDebtAsPaid(transactionId: number, debtId: number, receivedInCash = false): Observable<Transaction> {
     return this.http.patch<Transaction>(
-      `${this.apiUrl}/transactions/${transactionId}/debts/${debtId}/pay`,
+      `${this.apiUrl}/transactions/${transactionId}/debts/${debtId}/pay?cash=${receivedInCash}`,
       {}
     );
   }
@@ -67,6 +68,7 @@ export class TransactionService {
           formData.append('recurrenceEndDate', transactionData.recurrenceEndDate);
         }
     formData.append('accountId', transactionData.accountId.toString());
+    formData.append('paidWithCash', String(!!transactionData.paidWithCash));
 
     if (transactionData.categoryId) {
       formData.append('categoryId', transactionData.categoryId);
@@ -95,6 +97,9 @@ export class TransactionService {
     formData.append('type', transactionData.type);
     formData.append('recurrence', transactionData.recurrence);
     formData.append('accountId', transactionData.accountId.toString());
+    if (transactionData.paidWithCash !== undefined) {
+      formData.append('paidWithCash', String(!!transactionData.paidWithCash));
+    }
 
     if (transactionData.categoryId) {
       formData.append('categoryId', transactionData.categoryId);
@@ -149,6 +154,7 @@ export class TransactionService {
     if (filters.maxAmount) params = params.set('maxAmount', filters.maxAmount.toString());
     if (filters.categoryId) params = params.set('categoryId', filters.categoryId);
     if (filters.isPending) params = params.set('isPending', 'true');
+    if (filters.paymentMethod) params = params.set('paymentMethod', filters.paymentMethod);
 
     return this.http.get<PaginatedResponse<Transaction>>(
       `${this.apiUrl}/transactions/account/${accountId}/paginated`,

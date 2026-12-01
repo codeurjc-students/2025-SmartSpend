@@ -78,10 +78,11 @@ public class TransactionController {
         @RequestParam(required = false) BigDecimal maxAmount,
         @RequestParam(required = false) Long categoryId,
         @RequestParam(required = false) Boolean isPending,
+        @RequestParam(required = false) String paymentMethod,
         @PageableDefault(size = 5, sort = "date", direction = Sort.Direction.DESC) Pageable pageable, // ✅ Valores por defecto
         Authentication authentication) {
             String userEmail = authentication.getName();
-            Page<TransactionResponseDto> transactionsPage = transactionService.getTransactionsByAccount(accountId, userEmail, search, type, dateFrom, dateTo, minAmount, maxAmount, categoryId, isPending, pageable);
+            Page<TransactionResponseDto> transactionsPage = transactionService.getTransactionsByAccount(accountId, userEmail, search, type, dateFrom, dateTo, minAmount, maxAmount, categoryId, isPending, paymentMethod, pageable);
             return ResponseEntity.ok(transactionsPage);
     }
 
@@ -104,7 +105,8 @@ public class TransactionController {
     public ResponseEntity<TransactionResponseDto> getTransactionById(@PathVariable Long transactionId, Authentication authentication){
         String userEmail = authentication.getName();
 
-        Optional<TransactionResponseDto> transaction = transactionService.getTransactionById(transactionId);
+        // Seguridad: solo movimientos de cuentas del propio usuario (antes devolvía cualquiera)
+        Optional<TransactionResponseDto> transaction = transactionService.getTransactionByIdForUser(transactionId, userEmail);
         if (transaction.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
@@ -191,10 +193,11 @@ public class TransactionController {
     public ResponseEntity<TransactionResponseDto> markDebtAsPaid(
             @PathVariable Long transactionId,
             @PathVariable Long debtId,
+            @RequestParam(required = false) Boolean cash,
             Authentication authentication) {
 
         String userEmail = authentication.getName();
-        TransactionResponseDto updatedTransaction = transactionService.markDebtAsPaid(transactionId, debtId, userEmail);
+        TransactionResponseDto updatedTransaction = transactionService.markDebtAsPaid(transactionId, debtId, userEmail, cash);
         return ResponseEntity.ok(updatedTransaction);
     }
 

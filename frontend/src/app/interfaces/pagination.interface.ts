@@ -8,6 +8,8 @@ export interface TransactionFilters {
   categoryId?: string;
   search?: string;
   isPending?: boolean;
+  /** CASH = solo efectivo, BANK = solo banco/tarjeta */
+  paymentMethod?: 'CASH' | 'BANK' | null;
 }
 
 // Interfaz para respuesta paginada del backend

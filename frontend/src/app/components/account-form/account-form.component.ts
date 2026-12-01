@@ -18,6 +18,7 @@ export class AccountFormComponent {
 
   newAccountName = '';
   initialBalance: number | undefined = undefined;
+  initialCash: number | undefined = undefined;
   isCreatingAccount = false;
   errorMessage = '';
 
@@ -49,9 +50,16 @@ export class AccountFormComponent {
     this.isCreatingAccount = true;
     this.errorMessage = '';
 
+    if (this.initialCash !== undefined && this.initialCash !== null && this.initialCash < 0) {
+      this.errorMessage = 'El efectivo inicial no puede ser negativo';
+      this.isCreatingAccount = false;
+      return;
+    }
+
     const accountData = {
       accountName: this.newAccountName.trim(),
-      initialBalance: this.initialBalance
+      initialBalance: this.initialBalance,
+      initialCash: this.initialCash ? Number(this.initialCash) : 0
     };
 
     this.bankAccountService.createBankAccount(accountData).subscribe({

@@ -72,6 +72,14 @@ public class DataLoader implements CommandLineRunner {
         if (categoryRepository.findByName("Traspaso (Salida)") == null) {
             categoryRepository.save(new Category("Traspaso (Salida)", "Traspaso entre cuentas propias", "#6c757d", TransactionType.EXPENSE, "⇄"));
         }
+        for (TransactionType t : TransactionType.values()) {
+            if (categoryRepository.findFirstByNameAndTypeAndIsDefaultTrue("Efectivo", t).isEmpty()) {
+                categoryRepository.save(new Category("Efectivo", "Retiradas e ingresos de efectivo", "#64748b", t, "💵"));
+            }
+            if (categoryRepository.findFirstByNameAndTypeAndIsDefaultTrue("Ajuste de saldo", t).isEmpty()) {
+                categoryRepository.save(new Category("Ajuste de saldo", "Ajustes manuales de saldo", "#94a3b8", t, "⚖️"));
+            }
+        }
         if (categoryRepository.findByName("Traspaso (Entrada)") == null) {
             categoryRepository.save(new Category("Traspaso (Entrada)", "Traspaso entre cuentas propias", "#6c757d", TransactionType.INCOME, "⇄"));
         }

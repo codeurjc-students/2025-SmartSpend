@@ -17,6 +17,7 @@ import { ChartsService } from '../../services/charts.service';
 import { TransactionService } from '../../services/transaction/transaction.service';
 import { BudgetService } from '../../services/budget/budget.service';
 import { BudgetStatus } from '../../interfaces/budget.interface';
+import { CashActionMode, CashActionsModalComponent } from '../cash-actions-modal/cash-actions-modal.component';
 
 Chart.register(...registerables);
 
@@ -30,7 +31,7 @@ Chart.register(...registerables);
     TransactionListComponent,
     CreateTransactionModalComponent,
     BaseChartDirective
-  ],
+  , CashActionsModalComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css'
 })
@@ -44,6 +45,7 @@ export class DashboardComponent implements OnInit {
   showCreateAccountForm = false;
   newAccountName = '';
   initialBalance: number | undefined = undefined;
+  initialCash: number | undefined = undefined;
 
   isLoading = false;
   isCreatingAccount = false;
@@ -60,6 +62,8 @@ export class DashboardComponent implements OnInit {
   /** Presupuestos del mes actual para la caja del dashboard (total primero, luego por % usado) */
   budgetItems: BudgetStatus[] = [];
   budgetsLoaded = false;
+  /** Operación de efectivo abierta (retirar, ingresar, cuadrar) */
+  cashActionMode: CashActionMode | null = null;
 
   monthlyBalanceChartData: ChartConfiguration<'bar'>['data'] | null = null;
   isLoadingMonthlyBalance = false;
@@ -177,6 +181,7 @@ export class DashboardComponent implements OnInit {
     this.showCreateAccountForm = true;
     this.newAccountName = '';
     this.initialBalance = undefined;
+    this.initialCash = undefined;
     this.errorMessage = '';
     this.successMessage = '';
   }
@@ -184,6 +189,7 @@ export class DashboardComponent implements OnInit {
   onInitialBalanceFocus(): void {
     if (this.initialBalance === 0) {
       this.initialBalance = undefined;
+    this.initialCash = undefined;
     }
   }
 
@@ -191,6 +197,7 @@ export class DashboardComponent implements OnInit {
     this.showCreateAccountForm = false;
     this.newAccountName = '';
     this.initialBalance = undefined;
+    this.initialCash = undefined;
     this.errorMessage = '';
   }
 
@@ -212,9 +219,16 @@ export class DashboardComponent implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
 
+    if (this.initialCash !== undefined && this.initialCash !== null && this.initialCash < 0) {
+      this.errorMessage = 'El efectivo inicial no puede ser negativo.';
+      this.isCreatingAccount = false;
+      return;
+    }
+
     const create: CreateBankAccount = {
       accountName: this.newAccountName,
-      initialBalance: this.initialBalance
+      initialBalance: this.initialBalance,
+      initialCash: this.initialCash ? Number(this.initialCash) : 0
     };
 
     this.bankAccountService.createBankAccount(create).subscribe({
@@ -311,6 +325,16 @@ export class DashboardComponent implements OnInit {
         this.budgetsLoaded = true;
       }
     });
+  }
+
+  openCashAction(mode: CashActionMode): void {
+    this.cashActionMode = mode;
+  }
+
+  onCashActionDone(): void {
+    this.cashActionMode = null;
+    this.transactionListComponent?.refreshTransactions();
+    this.onTransactionDeletedSuccess(); // recarga saldos, gastos fijos, balance y presupuestos
   }
 
   onTransactionDeletedSuccess(): void {

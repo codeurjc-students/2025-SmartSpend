@@ -17,6 +17,8 @@ export interface CreateTransactionDto {
     personalAmount?: number;
     excludeFromStats?: boolean;
     debts?: DebtDto[];
+    /** Pagado/cobrado en efectivo (afecta al efectivo de la cuenta, no al banco) */
+    paidWithCash?: boolean;
 }
 
 export interface CreateTransactionWithImageDto extends CreateTransactionDto {

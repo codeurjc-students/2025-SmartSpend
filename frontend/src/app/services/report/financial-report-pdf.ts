@@ -219,7 +219,7 @@ class ReportPdf {
 
     this.font(8.5, 'normal', C.muted);
     const accounts = r.accountId ? '' : ` (${r.accountNames.join(', ')})`;
-    this.text(this.fit(`Saldo actual${accounts}: ${eur(r.currentBalance)} · Los traspasos entre tus cuentas no cuentan como ingreso ni gasto.`, CONTENT_W), M, this.y);
+    this.text(this.fit(`Saldo en banco${accounts}: ${eur(r.currentBalance)} · Efectivo: ${eur(r.currentCash ?? 0)} · Traspasos y retiradas de cajero no cuentan como ingreso ni gasto.`, CONTENT_W), M, this.y);
     this.y += 6;
   }
 
@@ -383,7 +383,7 @@ class ReportPdf {
       this.font(8.5, 'normal', C.muted);
       this.text(dateEs(t.date), M, this.y);
       this.font(9, 'bold', C.text);
-      this.text(this.fit(t.title, 70), M + 22, this.y);
+      this.text(this.fit(t.cash ? `${t.title} (efectivo)` : t.title, 70), M + 22, this.y);
       this.font(8.5, 'normal', C.muted);
       this.text(this.fit(`${t.category}${this.r.accountId ? '' : ' · ' + t.account}`, 52), M + 96, this.y);
       this.font(9, 'bold', C.red);
@@ -434,7 +434,18 @@ class ReportPdf {
       this.font(8.5, 'normal', C.muted);
       this.text(dateEs(t.date), cols.date, this.y);
       this.font(8.5, 'normal', C.text);
-      this.text(this.fit(t.title, cols.titleW), cols.title, this.y);
+      if (t.cash) {
+        // Etiqueta "EFECTIVO" antes del concepto
+        const tagW = 15;
+        this.fill(C.panel);
+        this.doc.roundedRect(cols.title, this.y - 3.3, tagW - 1.5, 4.3, 1.2, 1.2, 'F');
+        this.font(6.3, 'bold', C.green);
+        this.text('EFECTIVO', cols.title + 1.1, this.y - 0.2);
+        this.font(8.5, 'normal', C.text);
+        this.text(this.fit(t.title, cols.titleW - tagW), cols.title + tagW, this.y);
+      } else {
+        this.text(this.fit(t.title, cols.titleW), cols.title, this.y);
+      }
       this.fill(hexToRgb(t.categoryColor));
       this.doc.circle(cols.cat + 1, this.y - 1.1, 1, 'F');
       this.font(8, 'normal', C.muted);

@@ -22,6 +22,10 @@ public class CreateTransactionWithImageDto {
     private BigDecimal personalAmount;
     private Boolean excludeFromStats;
     private List<DebtDto> debts;
+    private Boolean paidWithCash;
+
+    public Boolean getPaidWithCash() { return paidWithCash; }
+    public void setPaidWithCash(Boolean paidWithCash) { this.paidWithCash = paidWithCash; }
 
     // Constructor vacío
     public CreateTransactionWithImageDto() {}

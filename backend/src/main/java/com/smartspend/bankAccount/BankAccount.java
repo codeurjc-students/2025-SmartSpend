@@ -34,6 +34,11 @@ public class BankAccount {
     @Column(nullable = false)
     private BigDecimal currentBalance;
 
+    /** Efectivo asociado a esta cuenta (lo retirado del cajero, cobros en mano...). Puede ser negativo. */
+    @Column(name = "cash_balance", nullable = false)
+    @Builder.Default
+    private BigDecimal cashBalance = BigDecimal.ZERO;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -41,11 +46,23 @@ public class BankAccount {
     @JsonBackReference
     private List<Transaction> accountTransactions;
 
-    public BankAccount() {}
+    public BankAccount() {
+        this.cashBalance = BigDecimal.ZERO;
+    }
     
     public BankAccount(User user, String name, BigDecimal initialBalance) {
         this.user = user;
         this.accountName = name;
         this.currentBalance = initialBalance;
+        this.cashBalance = BigDecimal.ZERO;
+    }
+
+    /** Los constructores escritos a mano no aplican @Builder.Default */
+    @jakarta.persistence.PrePersist
+    @jakarta.persistence.PreUpdate
+    void ensureCashBalance() {
+        if (cashBalance == null) {
+            cashBalance = BigDecimal.ZERO;
+        }
     }
 }

@@ -233,3 +233,17 @@
   .category-fill,
   .spinner { transition: none; animation: none; }
 }
+
+.kpi-sub {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.account-cash {
+  font-weight: 500;
+  font-size: 0.8rem;
+  color: var(--muted);
+}

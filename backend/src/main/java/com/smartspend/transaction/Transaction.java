@@ -103,6 +103,28 @@ public class Transaction {
     @OneToMany(mappedBy = "transaction", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Debt> sharedDebts;
 
+    /** true = pagado/cobrado en efectivo: afecta al cashBalance de la cuenta, no al saldo del banco */
+    @Column(name = "paid_with_cash", nullable = false)
+    @Builder.Default
+    private Boolean paidWithCash = false;
+
+    /** Movimiento técnico (retirada, ingreso de efectivo, ajuste); null en movimientos normales */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "special_type", length = 30)
+    private SpecialTransactionType specialType;
+
+    @PrePersist
+    @PreUpdate
+    void ensureDefaults() {
+        if (paidWithCash == null) {
+            paidWithCash = false;
+        }
+    }
+
+    public boolean isCash() {
+        return Boolean.TRUE.equals(this.paidWithCash);
+    }
+
 
 
     public Transaction(String title, String description, BigDecimal amount, 

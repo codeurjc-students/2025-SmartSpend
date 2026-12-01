@@ -4,7 +4,7 @@
       <p class="kicker">Todas tus cuentas</p>
       <h2 id="global-overview-title">Visión global</h2>
       @if (data) {
-        <p class="period">{{ periodLabel }} · los traspasos entre tus cuentas no cuentan como ingreso ni gasto</p>
+        <p class="period">{{ periodLabel }} · incluye gastos con tarjeta y en efectivo; traspasos y retiradas de cajero no cuentan</p>
       }
     </div>
   </header>
@@ -20,8 +20,9 @@
     <!-- KPIs -->
     <dl class="kpis" [class.is-refreshing]="loading">
       <div class="kpi kpi--balance">
-        <dt>Saldo total actual</dt>
+        <dt>Saldo en bancos</dt>
         <dd>{{ data.totalBalance | currency:'EUR':'symbol':'1.2-2':'es' }}</dd>
+        <span class="kpi-sub" [class.is-out]="data.totalCash < 0">💵 Efectivo: {{ data.totalCash | currency:'EUR':'symbol':'1.2-2':'es' }}</span>
       </div>
       <div class="kpi">
         <dt>Ingresos</dt>
@@ -51,7 +52,10 @@
               <li class="account-item">
                 <div class="account-top">
                   <span class="account-name">{{ a.name }}</span>
-                  <span class="account-balance">{{ a.balance | currency:'EUR':'symbol':'1.2-2':'es' }}</span>
+                  <span class="account-balance">
+                    {{ a.balance | currency:'EUR':'symbol':'1.2-2':'es' }}
+                    <span class="account-cash" [class.is-out]="a.cashBalance < 0">· 💵 {{ a.cashBalance | currency:'EUR':'symbol':'1.2-2':'es' }}</span>
+                  </span>
                 </div>
                 <div class="share-bar" role="img" [attr.aria-label]="a.name + ': ' + accountBalanceShare(a.balance) + ' % del saldo total'">
                   <div class="share-fill" [style.width.%]="accountBalanceShare(a.balance)"></div>

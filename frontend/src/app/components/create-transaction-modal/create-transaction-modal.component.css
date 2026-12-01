@@ -97,3 +97,59 @@
 	background: rgba(255, 237, 213, 0.92) !important;
 	border-color: rgba(245, 158, 11, 0.45) !important;
 }
+
+/* ===== Banco / efectivo ===== */
+.cash-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  padding: 0.25rem;
+  border-radius: 12px;
+  border: 1px solid rgb(51 65 85);
+  background: rgb(15 23 42);
+}
+
+.cash-toggle button {
+  min-height: 38px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: rgb(148 163 184);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.cash-toggle button.is-active {
+  background: rgba(34, 211, 238, 0.14);
+  border-color: rgba(34, 211, 238, 0.45);
+  color: #67e8f9;
+}
+
+.cash-toggle button:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+.cash-hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: rgb(148 163 184);
+}
+
+:host-context(html.light-theme) .cash-toggle {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+:host-context(html.light-theme) .cash-toggle button { color: #475569; }
+
+:host-context(html.light-theme) .cash-toggle button.is-active {
+  background: #ecfeff;
+  border-color: #67e8f9;
+  color: #0e7490;
+}
+
+:host-context(html.light-theme) .cash-hint { color: #475569; }

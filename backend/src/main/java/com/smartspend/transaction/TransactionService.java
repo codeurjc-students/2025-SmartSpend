@@ -67,8 +67,26 @@ public class TransactionService {
                 .map(transactionMapper::toResponseDto);
     }
 
+    /** Solo devuelve el movimiento si pertenece a una cuenta del usuario */
+    public Optional<TransactionResponseDto> getTransactionByIdForUser(Long transactionId, String userEmail) {
+        User user = userRepository.findByUserEmail(userEmail)
+            .orElseThrow(() -> new RuntimeException("User not found"));
+        return transactionRepository.findById(transactionId)
+                .filter(t -> t.getAccount().getUser().getUserId().equals(user.getUserId()))
+                .map(transactionMapper::toResponseDto);
+    }
+
     @Transactional
     public TransactionResponseDto markDebtAsPaid(Long transactionId, Long debtId, String userEmail) {
+        return markDebtAsPaid(transactionId, debtId, userEmail, false);
+    }
+
+    /**
+     * Marca una deuda como cobrada. receivedInCash indica si el amigo pagó su parte en efectivo
+     * (sube el efectivo de la cuenta) o por banco/tarjeta (sube el saldo del banco).
+     */
+    @Transactional
+    public TransactionResponseDto markDebtAsPaid(Long transactionId, Long debtId, String userEmail, Boolean receivedInCash) {
         User user = userRepository.findByUserEmail(userEmail)
             .orElseThrow(() -> new RuntimeException("User not found"));
 
@@ -111,8 +129,9 @@ public class TransactionService {
             .recurrence(Recurrence.NONE)
             .category(transaction.getCategory())
             .account(account)
-            .beforeBalance(account.getCurrentBalance())
+            .beforeBalance(balanceOf(account, Boolean.TRUE.equals(receivedInCash)))
             .isRecurringSeriesParent(false)
+            .paidWithCash(Boolean.TRUE.equals(receivedInCash))
             .build();
 
         upadateAccountBalance(adjustmentTransaction, account);
@@ -188,6 +207,10 @@ public class TransactionService {
     }
 
     public Page<TransactionResponseDto> getTransactionsByAccount(Long accountId, String userEmail, String search, String type, String dateFrom, String dateTo, BigDecimal minAmount, BigDecimal maxAmount, Long categoryId, Boolean isPending, Pageable pageable) {
+        return getTransactionsByAccount(accountId, userEmail, search, type, dateFrom, dateTo, minAmount, maxAmount, categoryId, isPending, null, pageable);
+    }
+
+    public Page<TransactionResponseDto> getTransactionsByAccount(Long accountId, String userEmail, String search, String type, String dateFrom, String dateTo, BigDecimal minAmount, BigDecimal maxAmount, Long categoryId, Boolean isPending, String paymentMethod, Pageable pageable) {
         User user = userRepository.findByUserEmail(userEmail)
             .orElseThrow(() -> new RuntimeException("User not found"));
         
@@ -213,7 +236,7 @@ public class TransactionService {
         }
         
         Specification<Transaction> spec = TransactionSpecification.filterTransactions(
-            accountId, search, type, parsedDateFrom, parsedDateTo, minAmount, maxAmount, categoryId, isPending
+            accountId, search, type, parsedDateFrom, parsedDateTo, minAmount, maxAmount, categoryId, isPending, paymentMethod
         );
 
         Page<Transaction> transactions = transactionRepository.findAll(spec, pageable);
@@ -258,12 +281,10 @@ public class TransactionService {
 
         System.out.println("DEBUG: Transacción encontrada: " + transaction.getTitle() + " (" + transaction.getType() + ")");
 
-        if (transaction.getType() == TransactionType.INCOME){
-            System.out.println("DEBUG: Descontando ingreso del balance: " + transaction.getAmount());
-            account.setCurrentBalance(account.getCurrentBalance().subtract(transaction.getAmount()));
-        } else {
-            System.out.println("DEBUG: Restaurando gasto al balance: " + transaction.getAmount());
-            account.setCurrentBalance(account.getCurrentBalance().add(transaction.getAmount()));
+        // Deshace el efecto en el saldo correcto (banco o efectivo; retiradas y depósitos en ambos)
+        revertAccountBalance(transaction, account);
+
+        if (transaction.getType() == TransactionType.EXPENSE) {
             
             // ✅ ELIMINAR TRANSACCIONES DE AJUSTE (Si es un gasto con deudas pagadas)
             if (transaction.getSharedDebts() != null && !transaction.getSharedDebts().isEmpty()) {
@@ -283,7 +304,7 @@ public class TransactionService {
                         // Restar del balance y eliminar cada ajuste encontrado
                         for (Transaction adj : adjustments) {
                             System.out.println("DEBUG: Eliminando ajuste ID=" + adj.getId() + ", amount=" + adj.getAmount());
-                            account.setCurrentBalance(account.getCurrentBalance().subtract(adj.getAmount()));
+                            revertAccountBalance(adj, account);
                             transactionRepository.delete(adj);
                         }
                     }
@@ -326,6 +347,8 @@ public class TransactionService {
 
         BigDecimal effectiveAmount = resolveEffectiveAmount(transactionDto.amount(), transactionDto.personalAmount(), transactionDto.debts());
 
+        boolean cash = Boolean.TRUE.equals(transactionDto.paidWithCash());
+
         Transaction transaction = Transaction.builder()
             .title(transactionDto.title())
             .description(transactionDto.description())
@@ -335,7 +358,8 @@ public class TransactionService {
             .recurrence(transactionDto.recurrence() != null ? transactionDto.recurrence() : Recurrence.NONE)
             .category(category)
             .account(account)
-            .beforeBalance(account.getCurrentBalance())
+            .paidWithCash(cash)
+            .beforeBalance(balanceOf(account, cash))
             .isRecurringSeriesParent(isRecurring)
             .nextRecurrenceDate(nextRecurrenceDate)
             .effectiveAmount(effectiveAmount)
@@ -356,29 +380,39 @@ public class TransactionService {
         User user = userRepository.findByUserEmail(userEmail)
             .orElseThrow(() -> new RuntimeException("User not found"));
 
-        BankAccount account = bankAccountRepository.findById(transactionDto.accountId())
-            .orElseThrow(() -> new RuntimeException("Bank account not found"));
-
         Transaction transaction = transactionRepository.findById(transactionId)
             .orElseThrow(() -> new RuntimeException("Transaction not found"));
 
-        // Actualiza los campos (sin tocar el id ni la cuenta)
+        // Seguridad: solo el dueño puede editar, y siempre sobre la cuenta del propio movimiento
+        BankAccount account = transaction.getAccount();
+        if (!account.getUser().getUserId().equals(user.getUserId())) {
+            throw new RuntimeException("Unauthorized to update this transaction");
+        }
+        if (transaction.getSpecialType() != null) {
+            throw new IllegalArgumentException("Las retiradas, ingresos de efectivo y ajustes de saldo no se pueden editar: bórralos y créalos de nuevo.");
+        }
+
+        // 1. Deshacer el efecto del movimiento tal y como estaba
+        revertAccountBalance(transaction, account);
+
+        // 2. Actualizar los campos (sin tocar el id ni la cuenta)
         transaction.setTitle(transactionDto.title());
         transaction.setDescription(transactionDto.description());
-        BigDecimal oldAmount = transaction.getAmount();
         transaction.setAmount(transactionDto.amount());
         transaction.setEffectiveAmount(resolveEffectiveAmountForUpdate(transaction, transactionDto));
-        
         transaction.setDate(transactionDto.date() != null ? transactionDto.date() : LocalDate.now());
-        TransactionType oldType = transaction.getType();
         transaction.setType(transactionDto.type());
         transaction.setRecurrence(transactionDto.recurrence());
+        if (transactionDto.paidWithCash() != null) {
+            transaction.setPaidWithCash(transactionDto.paidWithCash());
+        }
 
         Category category = categoryRepository.findById(transactionDto.categoryId())
             .orElseThrow(() -> new RuntimeException("Category not found"));
         transaction.setCategory(category);
 
-        updateBalanceOfEditTransaction(transaction, oldAmount, oldType, account);
+        // 3. Aplicar el efecto nuevo (puede haber cambiado importe, tipo o banco/efectivo)
+        upadateAccountBalance(transaction, account);
         Transaction updated = transactionRepository.save(transaction);
         bankAccountRepository.save(account);
         return Optional.of(transactionMapper.toResponseDto(updated));
@@ -411,6 +445,11 @@ public class TransactionService {
 
         BankAccount account = bankAccountRepository.findById(transactionDto.getAccountId())
             .orElseThrow(() -> new RuntimeException("Bank account not found"));
+
+        // Seguridad: la cuenta debe ser del usuario (antes no se comprobaba en este endpoint)
+        if (!account.getUser().getUserId().equals(user.getUserId())) {
+            throw new RuntimeException("Unauthorized to add transaction to this account");
+        }
         
         Category category = categoryRepository.findById(transactionDto.getCategoryId())
             .orElseThrow(() -> new RuntimeException("Category not found"));
@@ -436,7 +475,8 @@ public class TransactionService {
             .recurrence(transactionDto.getRecurrence() != null ? transactionDto.getRecurrence() : Recurrence.NONE)
             .category(category)
             .account(account)
-            .beforeBalance(account.getCurrentBalance())
+            .paidWithCash(Boolean.TRUE.equals(transactionDto.getPaidWithCash()))
+            .beforeBalance(balanceOf(account, Boolean.TRUE.equals(transactionDto.getPaidWithCash())))
             .isRecurringSeriesParent(isRecurring)
             .nextRecurrenceDate(nextRecurrenceDate)
             .effectiveAmount(effectiveAmountWithImage)
@@ -491,23 +531,44 @@ public class TransactionService {
         return transactionRepository.save(saved);
     }
 
+    /** Aplica el efecto de un movimiento al saldo de su cuenta (banco o efectivo) */
     public void upadateAccountBalance(Transaction transaction, BankAccount account) {
-        if (transaction.getType() == TransactionType.INCOME){
-            account.setCurrentBalance(account.getCurrentBalance().add(transaction.getAmount()));
-        } else {
-            account.setCurrentBalance(account.getCurrentBalance().subtract(transaction.getAmount()));
-        }
+        applyBalanceImpact(transaction, account, 1);
     }
 
-    private void updateBalanceOfEditTransaction(Transaction transaction, BigDecimal oldAmount, TransactionType oldType, BankAccount account){
+    /** Deshace el efecto de un movimiento (al borrarlo o antes de editarlo) */
+    public void revertAccountBalance(Transaction transaction, BankAccount account) {
+        applyBalanceImpact(transaction, account, -1);
+    }
 
-        if (oldType == TransactionType.INCOME){
-            account.setCurrentBalance(account.getCurrentBalance().subtract(oldAmount)); // substract old income amount to restore balance
-        } else { 
-            account.setCurrentBalance(account.getCurrentBalance().add(oldAmount)); // add back old expense amount to restore balance
+    /** Saldo del bolsillo correspondiente: efectivo o banco */
+    public static BigDecimal balanceOf(BankAccount account, boolean cash) {
+        BigDecimal value = cash ? account.getCashBalance() : account.getCurrentBalance();
+        return value != null ? value : BigDecimal.ZERO;
+    }
+
+    private static void applyBalanceImpact(Transaction t, BankAccount account, int sign) {
+        BigDecimal amount = (t.getAmount() != null ? t.getAmount() : BigDecimal.ZERO).multiply(BigDecimal.valueOf(sign));
+        BigDecimal bank = balanceOf(account, false);
+        BigDecimal cash = balanceOf(account, true);
+
+        if (t.getSpecialType() == SpecialTransactionType.CASH_WITHDRAWAL) {
+            account.setCurrentBalance(bank.subtract(amount));
+            account.setCashBalance(cash.add(amount));
+            return;
         }
-        upadateAccountBalance(transaction, account);
-        
+        if (t.getSpecialType() == SpecialTransactionType.CASH_DEPOSIT) {
+            account.setCashBalance(cash.subtract(amount));
+            account.setCurrentBalance(bank.add(amount));
+            return;
+        }
+
+        BigDecimal delta = t.getType() == TransactionType.INCOME ? amount : amount.negate();
+        if (t.isCash()) {
+            account.setCashBalance(cash.add(delta));
+        } else {
+            account.setCurrentBalance(bank.add(delta));
+        }
     }
 
     // ✅ Método auxiliar para calcular la próxima fecha de recurrencia
@@ -528,7 +589,8 @@ public class TransactionService {
         Transaction adjustment = transactionRepository.findById(adjustmentId)
             .orElseThrow(() -> new RuntimeException("Adjustment transaction not found"));
 
-        if (!Boolean.TRUE.equals(adjustment.getExcludeFromStats()) || adjustment.getType() != TransactionType.INCOME) {
+        if (!Boolean.TRUE.equals(adjustment.getExcludeFromStats()) || adjustment.getType() != TransactionType.INCOME
+                || adjustment.getSpecialType() != null) {
             throw new RuntimeException("This transaction is not a debt adjustment");
         }
 
@@ -553,7 +615,7 @@ public class TransactionService {
         }
 
         // 4. Revertir balance y eliminar ajuste
-        account.setCurrentBalance(account.getCurrentBalance().subtract(adjustment.getAmount()));
+        revertAccountBalance(adjustment, account);
         bankAccountRepository.save(account);
         transactionRepository.delete(adjustment);
     }
@@ -709,7 +771,8 @@ public class TransactionService {
             .nextRecurrenceDate(null)
             .category(parent.getCategory())
             .account(account)
-            .beforeBalance(account.getCurrentBalance())
+            .paidWithCash(parent.isCash())
+            .beforeBalance(balanceOf(account, parent.isCash()))
             .parentTransaction(parent)
             .imageData(parent.getImageData())
             .imageName(parent.getImageName())

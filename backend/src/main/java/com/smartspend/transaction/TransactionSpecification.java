@@ -23,6 +23,21 @@ public class TransactionSpecification {
         BigDecimal maxAmount,
         Long categoryId,
         Boolean isPending) {
+        return filterTransactions(accountId, search, type, dateFrom, dateTo, minAmount, maxAmount, categoryId, isPending, null);
+    }
+
+    /** paymentMethod: "CASH" = solo efectivo, "BANK" = solo banco/tarjeta, null = todos */
+    public static Specification<Transaction> filterTransactions(
+        Long accountId,
+        String search,
+        String type,
+        LocalDate dateFrom,
+        LocalDate dateTo,
+        BigDecimal minAmount,
+        BigDecimal maxAmount,
+        Long categoryId,
+        Boolean isPending,
+        String paymentMethod) {
 
 
         return (root, query, criteriaBuilder) -> {
@@ -66,6 +81,12 @@ public class TransactionSpecification {
 
             if (categoryId != null) {
                 predicates.add(criteriaBuilder.equal(root.get("category").get("id"), categoryId));
+            }
+
+            if ("CASH".equalsIgnoreCase(paymentMethod)) {
+                predicates.add(criteriaBuilder.isTrue(root.get("paidWithCash")));
+            } else if ("BANK".equalsIgnoreCase(paymentMethod)) {
+                predicates.add(criteriaBuilder.isFalse(root.get("paidWithCash")));
             }
 
             if (Boolean.TRUE.equals(isPending)) {

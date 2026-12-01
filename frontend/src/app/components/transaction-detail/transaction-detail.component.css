@@ -233,3 +233,69 @@
 :host-context(html.light-theme) .debt-row .text-amber-300 {
     color: #92400e !important;
 }
+
+/* Efectivo / movimientos técnicos */
+.detail-chip {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(148, 163, 184, 0.16);
+}
+
+.detail-chip--cash {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.debt-method {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.debt-method legend {
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.debt-method-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.debt-method-options label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  border-radius: 11px;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.debt-method-options label.is-active {
+  border-color: #22d3ee;
+  background: rgba(34, 211, 238, 0.12);
+  color: #67e8f9;
+}
+
+.debt-method-options input { accent-color: #22d3ee; }
+
+.debt-method-options label:has(input:focus-visible) {
+  outline: 2px solid #22d3ee;
+  outline-offset: 2px;
+}
+
+:host-context(html.light-theme) .detail-chip { color: #334155; background: #f1f5f9; }
+:host-context(html.light-theme) .detail-chip--cash { color: #15803d; background: #dcfce7; }

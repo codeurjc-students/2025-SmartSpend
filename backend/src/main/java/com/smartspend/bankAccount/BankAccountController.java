@@ -1,5 +1,17 @@
 package com.smartspend.bankAccount;
 
+import java.util.Map;
+
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+
+import com.smartspend.bankAccount.dtos.BalanceAdjustmentDto;
+import com.smartspend.bankAccount.dtos.CashOperationDto;
+import com.smartspend.transaction.dtos.TransactionResponseDto;
+
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.validation.Valid;
+
 import org.springframework.security.core.Authentication;
 
 import java.util.List;
@@ -24,6 +36,50 @@ public class BankAccountController {
 
     @Autowired
     BankAccountService bankAccountService;
+
+    @Autowired
+    CashService cashService;
+
+    /** Retirar efectivo del cajero: banco -, efectivo + (no cuenta como gasto) */
+    @PostMapping("/{accountId}/cash/withdraw")
+    public ResponseEntity<TransactionResponseDto> withdrawCash(@PathVariable Long accountId,
+                                                               @Valid @RequestBody CashOperationDto request,
+                                                               Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(cashService.withdraw(authentication.getName(), accountId, request));
+    }
+
+    /** Ingresar efectivo en el banco: efectivo -, banco + (no cuenta como ingreso) */
+    @PostMapping("/{accountId}/cash/deposit")
+    public ResponseEntity<TransactionResponseDto> depositCash(@PathVariable Long accountId,
+                                                              @Valid @RequestBody CashOperationDto request,
+                                                              Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(cashService.deposit(authentication.getName(), accountId, request));
+    }
+
+    /** Cuadrar el saldo del banco o del efectivo a su valor real (no cuenta en estadísticas) */
+    @PostMapping("/{accountId}/adjust")
+    public ResponseEntity<TransactionResponseDto> adjustBalance(@PathVariable Long accountId,
+                                                                @Valid @RequestBody BalanceAdjustmentDto request,
+                                                                Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(cashService.adjust(authentication.getName(), accountId, request));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+            .findFirst().map(e -> e.getDefaultMessage()).orElse("Datos no válidos");
+        return ResponseEntity.badRequest().body(Map.of("message", message));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> handleIllegalArgument(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleNotFound(EntityNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("message", ex.getMessage()));
+    }
 
     @GetMapping
     public ResponseEntity<List<BankAccount>> getBankAccounts(Authentication authentication) {

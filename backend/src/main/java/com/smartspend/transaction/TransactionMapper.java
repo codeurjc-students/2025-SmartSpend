@@ -37,7 +37,9 @@ public class TransactionMapper {
             transaction.hasImage(),
             transaction.getImageBase64(),
             transaction.getImageName(),
-            transaction.getImageType()
+            transaction.getImageType(),
+            transaction.isCash(),
+            transaction.getSpecialType()
         );
     }
 }

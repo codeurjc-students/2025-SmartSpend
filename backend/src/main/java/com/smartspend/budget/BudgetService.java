@@ -29,7 +29,6 @@ import jakarta.persistence.EntityNotFoundException;
 public class BudgetService {
 
     static final int WARNING_THRESHOLD = 80;
-    private static final List<String> INTERNAL_CATEGORY_NAMES = List.of("Traspaso (Salida)", "Traspaso (Entrada)");
 
     private final BudgetRepository budgetRepository;
     private final CategoryRepository categoryRepository;
@@ -146,8 +145,8 @@ public class BudgetService {
         if (!isDefault && !isOwn) {
             throw new IllegalArgumentException("La categoría no existe.");
         }
-        if (isDefault && INTERNAL_CATEGORY_NAMES.contains(category.getName())) {
-            throw new IllegalArgumentException("Los traspasos entre cuentas no se pueden presupuestar.");
+        if (com.smartspend.category.InternalCategories.isInternal(category)) {
+            throw new IllegalArgumentException("Los traspasos y movimientos de efectivo no se pueden presupuestar.");
         }
     }
 

@@ -98,7 +98,7 @@ public class FinancialReportService {
                 expenseByCat.merge(c.getId(), amount, BigDecimal::add);
             }
             lines.add(new TransactionLine(t.getDate(), t.getTitle(), c.getName(), c.getColor(),
-                t.getAccount().getAccountName(), t.getType().name(), amount));
+                t.getAccount().getAccountName(), t.getType().name(), amount, t.isCash()));
         }
 
         BigDecimal net = income.subtract(expenses);
@@ -126,6 +126,9 @@ public class FinancialReportService {
         BigDecimal currentBalance = accounts.stream()
             .map(a -> a.getCurrentBalance() != null ? a.getCurrentBalance() : BigDecimal.ZERO)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal currentCash = accounts.stream()
+            .map(a -> a.getCashBalance() != null ? a.getCashBalance() : BigDecimal.ZERO)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         return new FinancialReportDto(
             user.getUserName(),
@@ -138,6 +141,7 @@ public class FinancialReportService {
             accountId != null ? accounts.get(0).getAccountName() : "Todas las cuentas",
             accounts.stream().map(BankAccount::getAccountName).toList(),
             currentBalance,
+            currentCash,
             income,
             expenses,
             net,

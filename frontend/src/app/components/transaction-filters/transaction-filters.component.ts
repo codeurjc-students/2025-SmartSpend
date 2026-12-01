@@ -62,7 +62,8 @@ export class TransactionFiltersComponent implements OnInit, OnChanges, OnDestroy
     maxAmount: undefined,
     type: null,
     categoryId: '',
-    isPending: false
+    isPending: false,
+    paymentMethod: null
   };
 
   constructor(private categoryService: CategoryService) {}
@@ -131,7 +132,8 @@ export class TransactionFiltersComponent implements OnInit, OnChanges, OnDestroy
       maxAmount: undefined,
       type: null,
       categoryId: '',
-      isPending: false
+      isPending: false,
+      paymentMethod: null
     };
     this.clearFilters.emit();
     this.emitFiltersChange();

@@ -131,7 +131,7 @@
                         <span class="text-xs bg-cyan-500/80 text-slate-950 px-2 py-1 rounded-full">Por defecto</span>
                       }
                     </div>
-                    <p class="text-sm text-slate-400">Saldo: {{ account.currentBalance.toFixed(2) }} €</p>
+                    <p class="text-sm text-slate-400">Saldo: {{ account.currentBalance.toFixed(2) }} € · 💵 {{ (account.cashBalance ?? 0).toFixed(2) }} €</p>
                   </div>
 
                   <div class="flex flex-col items-end gap-2">

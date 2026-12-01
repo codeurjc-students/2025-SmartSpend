@@ -14,10 +14,6 @@ import com.smartspend.user.UserRepository;
 @Service
 public class CategoryService {
 
-    private static final Set<String> INTERNAL_TRANSFER_CATEGORY_NAMES = Set.of(
-        "Traspaso (Salida)",
-        "Traspaso (Entrada)"
-    );
 
     @Autowired
     UserRepository userRepository;
@@ -35,7 +31,7 @@ public class CategoryService {
         List<Category> systemCategories = new ArrayList<>(
             categoryRepository.findByIsDefaultTrueAndType(type)
         );
-        systemCategories.removeIf(this::isInternalTransferCategory);
+        systemCategories.removeIf(InternalCategories::isInternal);
         
         
         List<Category> userCategories = categoryRepository.findByUserUserIdAndType(user.getUserId(), type);
@@ -47,8 +43,4 @@ public class CategoryService {
         return allCategories;
     }
 
-    private boolean isInternalTransferCategory(Category category) {
-        return Boolean.TRUE.equals(category.getIsDefault())
-            && INTERNAL_TRANSFER_CATEGORY_NAMES.contains(category.getName());
-    }
 }
