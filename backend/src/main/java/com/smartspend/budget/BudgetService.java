@@ -170,7 +170,10 @@ public class BudgetService {
     private BudgetStatusDto toStatus(Budget budget, BigDecimal spent) {
         Category c = budget.getCategory();
         int pct = percentage(spent, budget.getAmount());
-        String status = pct > 100 ? "EXCEEDED" : pct >= WARNING_THRESHOLD ? "WARNING" : "OK";
+        // El estado se decide con importes exactos; el % redondeado es solo para mostrar
+        BigDecimal limit = budget.getAmount();
+        BigDecimal warningFrom = limit.multiply(BigDecimal.valueOf(WARNING_THRESHOLD)).divide(BigDecimal.valueOf(100));
+        String status = spent.compareTo(limit) > 0 ? "EXCEEDED" : spent.compareTo(warningFrom) >= 0 ? "WARNING" : "OK";
         return new BudgetStatusDto(
             budget.getId(),
             c != null ? c.getId() : null,

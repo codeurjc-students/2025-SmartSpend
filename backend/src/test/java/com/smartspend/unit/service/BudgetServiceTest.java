@@ -284,4 +284,23 @@ class BudgetServiceTest {
 
         verify(budgetRepository).delete(existing);
     }
+
+    @Test
+    @DisplayName("Status uses exact amounts: 79.99 % is OK and 100.01 % is EXCEEDED despite rounding")
+    void exactThresholds() {
+        Category c1 = new Category("A", "", "#000000", TransactionType.EXPENSE, "a"); c1.setId(31L);
+        Category c2 = new Category("B", "", "#000000", TransactionType.EXPENSE, "b"); c2.setId(32L);
+        when(budgetRepository.findByUser_UserId(1L)).thenReturn(List.of(budget(1L, c1, "100.00"), budget(2L, c2, "100.00")));
+        when(transactionRepository.sumExpensesByCategoryForUser(eq(1L), any(), any())).thenReturn(spent(
+            new Object[]{31L, new BigDecimal("79.99")},
+            new Object[]{32L, new BigDecimal("100.01")}
+        ));
+
+        List<BudgetStatusDto> list = budgetService.getOverview(EMAIL, 2026, 3).categories();
+        BudgetStatusDto a = list.stream().filter(b -> b.categoryId() == 31L).findFirst().orElseThrow();
+        BudgetStatusDto b = list.stream().filter(x -> x.categoryId() == 32L).findFirst().orElseThrow();
+
+        assertEquals("OK", a.status());
+        assertEquals("EXCEEDED", b.status());
+    }
 }

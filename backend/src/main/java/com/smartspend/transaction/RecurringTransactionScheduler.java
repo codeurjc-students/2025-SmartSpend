@@ -80,6 +80,8 @@ public class RecurringTransactionScheduler {
             .category(parent.getCategory())
             .account(parent.getAccount())
             .paidWithCash(parent.isCash())
+            .effectiveAmount(parent.getEffectiveAmount())
+            .excludeFromStats(Boolean.TRUE.equals(parent.getExcludeFromStats()))
             .beforeBalance(TransactionService.balanceOf(parent.getAccount(), parent.isCash()))
             .isRecurringSeriesParent(false) 
             .nextRecurrenceDate(null)
