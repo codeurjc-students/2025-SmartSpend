@@ -2,15 +2,92 @@
   <div class="max-w-7xl mx-auto">
 
     <!-- Header -->
-    <div class="mb-8">
-      <h1 class="text-3xl font-bold mb-2">Análisis Financiero</h1>
-      <p class="text-slate-400">
-        Visualiza tus patrones de gasto e ingresos ·
-        <span class="font-medium text-slate-300">
-          {{ viewType === 'monthly' ? (getMonthName(selectedMonth) + ' ' + selectedYear) : 'Año ' + selectedYear }}
-        </span>
-      </p>
+    <div class="mb-8 charts-header">
+      <div>
+        <h1 class="text-3xl font-bold mb-2">Análisis Financiero</h1>
+        <p class="text-slate-400">
+          Visualiza tus patrones de gasto e ingresos ·
+          <span class="font-medium text-slate-300">
+            {{ viewType === 'monthly' ? (getMonthName(selectedMonth) + ' ' + selectedYear) : 'Año ' + selectedYear }}
+          </span>
+        </p>
+      </div>
+      <button type="button" class="report-btn" (click)="openReportModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/>
+        </svg>
+        Descargar informe PDF
+      </button>
     </div>
+
+    <!-- Modal informe PDF -->
+    @if (showReportModal) {
+      <div class="modal-overlay show report-overlay" (click)="closeReportModal()">
+        <div class="modal modal-sm report-modal" role="dialog" aria-modal="true" aria-labelledby="report-modal-title" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3 class="modal-title" id="report-modal-title">Informe PDF</h3>
+            <button type="button" class="modal-close" (click)="closeReportModal()" aria-label="Cerrar">✕</button>
+          </div>
+          <form class="modal-body report-form" (ngSubmit)="generateReport()">
+            <fieldset class="report-period">
+              <legend>Período</legend>
+              <label [class.is-active]="reportForm.period === 'monthly'">
+                <input type="radio" name="period" value="monthly" [(ngModel)]="reportForm.period" [disabled]="generatingPdf"> Mensual
+              </label>
+              <label [class.is-active]="reportForm.period === 'yearly'">
+                <input type="radio" name="period" value="yearly" [(ngModel)]="reportForm.period" [disabled]="generatingPdf"> Anual
+              </label>
+            </fieldset>
+
+            <div class="report-row">
+              @if (reportForm.period === 'monthly') {
+                <div class="report-field">
+                  <label for="report-month">Mes</label>
+                  <select id="report-month" name="month" [(ngModel)]="reportForm.month" [disabled]="generatingPdf">
+                    @for (m of [1,2,3,4,5,6,7,8,9,10,11,12]; track m) {
+                      <option [ngValue]="m">{{ getMonthName(m) }}</option>
+                    }
+                  </select>
+                </div>
+              }
+              <div class="report-field">
+                <label for="report-year">Año</label>
+                <select id="report-year" name="year" [(ngModel)]="reportForm.year" [disabled]="generatingPdf">
+                  @for (y of reportYears; track y) {
+                    <option [ngValue]="y">{{ y }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="report-field">
+              <label for="report-account">Cuentas</label>
+              <select id="report-account" name="accountId" [(ngModel)]="reportForm.accountId" [disabled]="generatingPdf">
+                <option [ngValue]="'all'">Todas las cuentas</option>
+                @for (account of bankAccounts; track account.id) {
+                  <option [ngValue]="account.id">{{ account.accountName }}</option>
+                }
+              </select>
+            </div>
+
+            <p class="report-hint">
+              Incluye resumen, gastos por categoría, evolución{{ reportForm.period === 'monthly' && reportForm.accountId === 'all' ? ', presupuestos' : '' }}, mayores gastos y el detalle de movimientos.
+            </p>
+
+            <div class="report-actions">
+              <button type="button" class="report-cancel" (click)="closeReportModal()" [disabled]="generatingPdf">Cancelar</button>
+              <button type="submit" class="report-submit" [disabled]="generatingPdf">
+                @if (generatingPdf) {
+                  <span class="report-spinner" aria-hidden="true"></span> Generando…
+                } @else {
+                  Descargar PDF
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
 
     <!-- Loading State -->
     @if (loadingPieIncomes || loadingPieExpenses || loadingBarChart || loadingTimelineChart) {
@@ -67,6 +144,15 @@
             }
             @if (viewType === 'yearly') { <div></div><div></div> }
           </div>
+        </div>
+
+        <!-- Visión global (todas las cuentas, mismo período) -->
+        <app-global-overview [year]="selectedYear" [month]="viewType === 'monthly' ? selectedMonth : null"></app-global-overview>
+
+        <!-- Detalle de la cuenta seleccionada -->
+        <div class="account-detail-heading">
+          <p class="account-detail-kicker">Detalle por cuenta</p>
+          <h2>{{ selectedAccountName }}</h2>
         </div>
 
         <!-- Donut Charts Grid -->

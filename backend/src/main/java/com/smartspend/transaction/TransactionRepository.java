@@ -132,4 +132,20 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
            @Param("userId") Long userId,
            @Param("dateFrom") LocalDate dateFrom,
            @Param("dateTo") LocalDate dateTo);
+
+       /**
+        * Movimientos de un usuario para el informe PDF: todas sus cuentas o solo una (accountId),
+        * sin traspasos ni ajustes de deudas, ordenados por fecha.
+        */
+       @Query("SELECT t FROM Transaction t JOIN FETCH t.category JOIN FETCH t.account a " +
+              "WHERE a.user.userId = :userId " +
+              "AND (:accountId IS NULL OR a.id = :accountId) " +
+              "AND t.date BETWEEN :dateFrom AND :dateTo " +
+              "AND (t.excludeFromStats IS NULL OR t.excludeFromStats = false) " +
+              "ORDER BY t.date ASC, t.id ASC")
+       List<Transaction> findForReport(
+           @Param("userId") Long userId,
+           @Param("accountId") Long accountId,
+           @Param("dateFrom") LocalDate dateFrom,
+           @Param("dateTo") LocalDate dateTo);
 }

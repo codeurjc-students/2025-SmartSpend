@@ -89,7 +89,7 @@ class ReportServiceTest {
         LineChartDto line = new LineChartDto(List.of("D1"), List.of(20f), List.of(10f), List.of(5f));
 
         when(userRepository.findByUserEmail("owner@test.com")).thenReturn(Optional.of(user));
-        when(bankAccountRepository.findById(10L)).thenReturn(Optional.of(account));
+        when(bankAccountRepository.findByIdAndUser_UserId(10L, 1L)).thenReturn(Optional.of(account));
         when(transactionRepository.findByAccountAndDateRangeAndType(10L, from, to, TransactionType.EXPENSE)).thenReturn(List.of(expenseTx));
         when(transactionRepository.findByAccountAndDateRangeAndType(10L, from, to, TransactionType.INCOME)).thenReturn(List.of(incomeTx));
         when(chartsService.getCategoryStadsByMonth("owner@test.com", 10L, year, month, TransactionType.EXPENSE)).thenReturn(expensePie);
@@ -118,5 +118,20 @@ class ReportServiceTest {
             () -> reportService.getResponseData(10L, "missing@test.com", 2026, 6));
 
         assertEquals("User not found", ex.getMessage());
+    }
+
+    @Test
+    void shouldRejectReportOfAnAccountFromAnotherUser() {
+        User owner = new User();
+        owner.setUserId(1L);
+        owner.setUserEmail("owner@test.com");
+        when(userRepository.findByUserEmail("owner@test.com")).thenReturn(Optional.of(owner));
+        // La cuenta 99 existe pero es de otro usuario: la búsqueda filtrada por usuario no la encuentra
+        when(bankAccountRepository.findByIdAndUser_UserId(99L, 1L)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+            () -> reportService.getResponseData(99L, "owner@test.com", 2026, 6));
+
+        assertEquals("Bank account not found", ex.getMessage());
     }
 }

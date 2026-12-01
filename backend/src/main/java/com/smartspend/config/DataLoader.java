@@ -67,6 +67,15 @@ public class DataLoader implements CommandLineRunner {
         Category viajes = categoryRepository.save(new Category("Viajes", "Vacaciones, billetes, alojamiento", "#16a085", TransactionType.EXPENSE, "✈️"));
         Category otros = categoryRepository.save(new Category("Otros", "Gastos no clasificados", "#7f8c8d", TransactionType.EXPENSE, "❓"));
 
+        // Categorías internas de traspaso: en producción/CI las crea Flyway (V1-V3); en local con H2
+        // (Flyway desactivado) no existirían y los traspasos entre cuentas fallarían.
+        if (categoryRepository.findByName("Traspaso (Salida)") == null) {
+            categoryRepository.save(new Category("Traspaso (Salida)", "Traspaso entre cuentas propias", "#6c757d", TransactionType.EXPENSE, "⇄"));
+        }
+        if (categoryRepository.findByName("Traspaso (Entrada)") == null) {
+            categoryRepository.save(new Category("Traspaso (Entrada)", "Traspaso entre cuentas propias", "#6c757d", TransactionType.INCOME, "⇄"));
+        }
+
         System.out.println("✅ Categorías iniciales cargadas: " + categoryRepository.count() + " categorías");
 
         // CREAR USUARIO ADMIN

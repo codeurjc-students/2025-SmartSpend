@@ -2175,6 +2175,634 @@
       ]
     },
     {
+      "name": "Global overview",
+      "description": "Visión global de todas las cuentas (/api/v1/charts/global). Comprueba que un traspaso entre cuentas propias no cambia ingresos, gastos ni saldo total.",
+      "item": [
+        {
+          "name": "001 - Create second account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.environment.set(\"secondAccountId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountName\": \"Cuenta Ahorro CI\",\n  \"initialBalance\": 300\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "002 - Global overview of the month",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const g = pm.response.json();",
+                  "pm.test(\"Includes both accounts\", function () {",
+                  "    pm.expect(g.accounts.map(a => a.id)).to.include.members([",
+                  "        Number(pm.environment.get(\"accountId\")),",
+                  "        Number(pm.environment.get(\"secondAccountId\"))",
+                  "    ]);",
+                  "});",
+                  "",
+                  "pm.test(\"Totals add up across accounts\", function () {",
+                  "    const sum = key => g.accounts.reduce((acc, a) => acc + Number(a[key]), 0);",
+                  "    pm.expect(Number(g.totalBalance)).to.be.closeTo(sum(\"balance\"), 0.001);",
+                  "    pm.expect(Number(g.income)).to.be.closeTo(sum(\"income\"), 0.001);",
+                  "    pm.expect(Number(g.expenses)).to.be.closeTo(sum(\"expenses\"), 0.001);",
+                  "    pm.expect(Number(g.net)).to.be.closeTo(Number(g.income) - Number(g.expenses), 0.001);",
+                  "});",
+                  "",
+                  "pm.test(\"Top categories are sorted by amount\", function () {",
+                  "    const amounts = g.topCategories.map(c => Number(c.amount));",
+                  "    pm.expect(amounts).to.eql([...amounts].sort((a, b) => b - a));",
+                  "});",
+                  "",
+                  "pm.environment.set(\"globalIncomeBefore\", Number(g.income));",
+                  "pm.environment.set(\"globalExpensesBefore\", Number(g.expenses));",
+                  "pm.environment.set(\"globalBalanceBefore\", Number(g.totalBalance));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/charts/global?year={{currentYear}}&month={{currentMonth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "charts",
+                "global"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "month",
+                  "value": "{{currentMonth}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "003 - Transfer between own accounts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/transfer",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "transfer"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"originAccountId\": {{accountId}},\n  \"destinationAccountId\": {{secondAccountId}},\n  \"amount\": 100,\n  \"title\": \"CI transfer\",\n  \"date\": \"{{today}}\",\n  \"recurrence\": \"NONE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "004 - Transfer does not change global income, expenses or balance",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const g = pm.response.json();",
+                  "pm.test(\"Income and expenses are unchanged by the transfer\", function () {",
+                  "    pm.expect(Number(g.income)).to.be.closeTo(Number(pm.environment.get(\"globalIncomeBefore\")), 0.001);",
+                  "    pm.expect(Number(g.expenses)).to.be.closeTo(Number(pm.environment.get(\"globalExpensesBefore\")), 0.001);",
+                  "});",
+                  "",
+                  "pm.test(\"Total balance is unchanged (money only moved between accounts)\", function () {",
+                  "    pm.expect(Number(g.totalBalance)).to.be.closeTo(Number(pm.environment.get(\"globalBalanceBefore\")), 0.001);",
+                  "});",
+                  "",
+                  "pm.test(\"Destination account balance increased by 100\", function () {",
+                  "    const second = g.accounts.find(a => a.id === Number(pm.environment.get(\"secondAccountId\")));",
+                  "    pm.expect(Number(second.balance)).to.be.closeTo(400, 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/charts/global?year={{currentYear}}&month={{currentMonth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "charts",
+                "global"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "month",
+                  "value": "{{currentMonth}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "005 - Global overview of the whole year",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 and month is null\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().month).to.eql(null);",
+                  "});",
+                  "",
+                  "pm.test(\"Year expenses are at least the month expenses\", function () {",
+                  "    pm.expect(Number(pm.response.json().expenses)).to.be.at.least(Number(pm.environment.get(\"globalExpensesBefore\")) - 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/charts/global?year={{currentYear}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "charts",
+                "global"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "006 - Invalid month - Bad Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/charts/global?year=2026&month=13",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "charts",
+                "global"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026"
+                },
+                {
+                  "key": "month",
+                  "value": "13"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "007 - Global overview without token - Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request without token is rejected\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/charts/global?year=2026",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "charts",
+                "global"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Report",
+      "description": "Informe PDF (/api/v1/report): mensual/anual, todas las cuentas o una, sin traspasos, y control de que la cuenta pertenece al usuario.",
+      "item": [
+        {
+          "name": "001 - Monthly report of all accounts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Scope covers all accounts\", function () {",
+                  "    pm.expect(r.accountId).to.eql(null);",
+                  "    pm.expect(r.scopeLabel).to.eql(\"Todas las cuentas\");",
+                  "    pm.expect(r.accountNames.length).to.be.at.least(2);",
+                  "});",
+                  "",
+                  "pm.test(\"Net = income - expenses and matches the transaction list\", function () {",
+                  "    pm.expect(Number(r.net)).to.be.closeTo(Number(r.income) - Number(r.expenses), 0.001);",
+                  "    const sum = type => r.transactions.filter(t => t.type === type).reduce((a, t) => a + Number(t.amount), 0);",
+                  "    pm.expect(sum(\"INCOME\")).to.be.closeTo(Number(r.income), 0.001);",
+                  "    pm.expect(sum(\"EXPENSE\")).to.be.closeTo(Number(r.expenses), 0.001);",
+                  "});",
+                  "",
+                  "pm.test(\"Transfers between own accounts are not listed\", function () {",
+                  "    pm.expect(r.transactions.map(t => t.title)).to.not.include(\"Traspaso salida\");",
+                  "    pm.expect(r.transactions.map(t => t.title)).to.not.include(\"Traspaso entrada\");",
+                  "});",
+                  "",
+                  "pm.test(\"Weekly breakdown covers the whole month\", function () {",
+                  "    pm.expect(r.breakdown.length).to.be.within(4, 5);",
+                  "    pm.expect(r.breakdown[0].label).to.eql(\"Días 1-7\");",
+                  "});",
+                  "",
+                  "pm.test(\"Top expenses are sorted and at most 5\", function () {",
+                  "    const amounts = r.topExpenses.map(t => Number(t.amount));",
+                  "    pm.expect(amounts.length).to.be.at.most(5);",
+                  "    pm.expect(amounts).to.eql([...amounts].sort((a, b) => b - a));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report?year={{currentYear}}&month={{currentMonth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "month",
+                  "value": "{{currentMonth}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "002 - Yearly report of one account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Yearly report with 12 months for the selected account\", function () {",
+                  "    pm.expect(r.month).to.eql(null);",
+                  "    pm.expect(r.accountId).to.eql(Number(pm.environment.get(\"accountId\")));",
+                  "    pm.expect(r.breakdown).to.have.lengthOf(12);",
+                  "    pm.expect(r.budgets).to.be.an(\"array\").that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report?year={{currentYear}}&accountId={{accountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "accountId",
+                  "value": "{{accountId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "003 - Report of an account that is not yours - Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report?year={{currentYear}}&accountId=999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "accountId",
+                  "value": "999999"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "004 - Old report endpoint rejects accounts that are not yours",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report/report-data?bankAccountId=999999&year={{currentYear}}&month={{currentMonth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report",
+                "report-data"
+              ],
+              "query": [
+                {
+                  "key": "bankAccountId",
+                  "value": "999999"
+                },
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "month",
+                  "value": "{{currentMonth}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "005 - Invalid month - Bad Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report?year=2026&month=13",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026"
+                },
+                {
+                  "key": "month",
+                  "value": "13"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "006 - Report without token - Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request without token is rejected\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report?year=2026",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Cleanup",
       "description": "Borra el usuario de CI y todos sus datos (cuentas, movimientos, deudas) para no dejar basura en la base de datos.",
       "item": [
