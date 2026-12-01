@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, Injector } from '@angular/core';
 import {
   HttpRequest,
   HttpHandler,
@@ -8,12 +8,13 @@ import {
 } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { Router } from '@angular/router';
+import { AuthService } from './services/auth/auth.service';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
 
-  constructor(private router: Router) {}
+  // Se resuelve de forma diferida para evitar la dependencia circular HttpClient -> interceptor -> AuthService
+  constructor(private injector: Injector) {}
 
   intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     const token = localStorage.getItem('authToken');
@@ -36,17 +37,7 @@ export class AuthInterceptor implements HttpInterceptor {
         // Interceptar error 401 (Unauthorized)
         // But skip for auth endpoints to avoid circular redirects
         if (error.status === 401 && !this.isAuthEndpoint(request.url)) {
-          console.error('❌ Sesión expirada o token inválido:', error.error?.error);
-
-          // Limpiar el token del localStorage
-          localStorage.removeItem('authToken');
-
-          // Redirigir al login solo si no estamos ya allí
-          if (!this.router.url.includes('/login')) {
-            this.router.navigate(['/login'], {
-              queryParams: { returnUrl: this.router.url }
-            });
-          }
+          this.injector.get(AuthService).handleSessionExpired();
         }
 
         return throwError(() => error);

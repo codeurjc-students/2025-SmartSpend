@@ -1,7 +1,7 @@
 import { Component, OnInit, PLATFORM_ID, Inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { AuthService } from '../../../services/auth/auth.service';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 
@@ -20,17 +20,28 @@ export class LoginRegisterComponent implements OnInit {
   showPassword = false;
   isSubmitting = false;
   errorMessage: string | null = null;
+  sessionExpired = false;
+  private returnUrl = '/dashboard';
   private isBrowser: boolean;
 
   constructor(
     private authService: AuthService,
     private router: Router,
+    private route: ActivatedRoute,
     @Inject(PLATFORM_ID) platformId: Object
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
   }
 
   ngOnInit(): void {
+    const params = this.route.snapshot.queryParamMap;
+    this.sessionExpired = params.get('expired') === '1';
+    const returnUrl = params.get('returnUrl');
+    // Solo rutas internas para evitar redirecciones abiertas
+    if (returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') && !returnUrl.startsWith('/login')) {
+      this.returnUrl = returnUrl;
+    }
+
     if (!this.isBrowser) return;
 
     const initGoogle = () => {
@@ -42,7 +53,7 @@ export class LoginRegisterComponent implements OnInit {
             this.errorMessage = null;
 
             this.authService.loginWithGoogle(response.credential).subscribe({
-              next: () => this.router.navigate(['/dashboard']),
+              next: () => this.router.navigateByUrl(this.returnUrl),
               error: (err) => {
                 console.error(err);
                 this.isSubmitting = false;
@@ -92,7 +103,7 @@ export class LoginRegisterComponent implements OnInit {
 
     this.authService.login(this.email, this.password).subscribe({
       next: () => {
-        this.router.navigate(['/dashboard']);
+        this.router.navigateByUrl(this.returnUrl);
       },
       error: (err) => {
         console.error(err);

@@ -1,4 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
@@ -11,8 +13,79 @@ import { jwtDecode } from 'jwt-decode';
 export class AuthService {
 
   private apiUrl = environment.apiUrl
+  private router = inject(Router);
+  private zone = inject(NgZone);
+  private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private expiryTimer: ReturnType<typeof setTimeout> | null = null;
+  private visibilityListenerAttached = false;
 
   constructor(private http: HttpClient){}
+
+  /**
+   * Programa el cierre automático de la sesión en el instante en que caduca el JWT.
+   * Al caducar se limpia la sesión y se redirige al login con un aviso.
+   */
+  startSessionWatcher(): void {
+    if (!this.isBrowser) return;
+    this.clearExpiryTimer();
+
+    const token = this.getToken();
+    if (!token) return;
+
+    let expMs: number;
+    try {
+      expMs = (jwtDecode<{ exp: number }>(token).exp ?? 0) * 1000;
+    } catch {
+      this.handleSessionExpired();
+      return;
+    }
+
+    const remaining = expMs - Date.now();
+    if (remaining <= 0) {
+      this.handleSessionExpired();
+      return;
+    }
+
+    // setTimeout admite como máximo ~24,8 días
+    const delay = Math.min(remaining, 2_147_000_000);
+    this.zone.runOutsideAngular(() => {
+      this.expiryTimer = setTimeout(() => this.zone.run(() => this.handleSessionExpired()), delay);
+    });
+
+    // Los navegadores congelan los temporizadores en pestañas en segundo plano:
+    // al volver a la pestaña se comprueba de nuevo la caducidad.
+    if (!this.visibilityListenerAttached) {
+      this.visibilityListenerAttached = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && this.getToken()) {
+          this.zone.run(() => this.startSessionWatcher());
+        }
+      });
+    }
+  }
+
+  /** Cierra la sesión por caducidad y lleva al login conservando la ruta actual. */
+  handleSessionExpired(): void {
+    this.clearExpiryTimer();
+    const hadSession = !!this.getToken();
+    this.logout();
+
+    const currentUrl = this.router.url;
+    const onPublicPage = ['/login', '/register', '/politica-privacidad', '/terminos-condiciones']
+      .some(r => currentUrl.startsWith(r)) || currentUrl === '/';
+    if (onPublicPage) return;
+
+    this.router.navigate(['/login'], {
+      queryParams: { returnUrl: currentUrl, ...(hadSession ? { expired: 1 } : {}) }
+    });
+  }
+
+  private clearExpiryTimer(): void {
+    if (this.expiryTimer) {
+      clearTimeout(this.expiryTimer);
+      this.expiryTimer = null;
+    }
+  }
 
   login(email: string, password: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`/api/v1/auth/login`, { email, password })
@@ -40,6 +113,7 @@ export class AuthService {
 
   private storeToken(token: string): void {
     localStorage.setItem('authToken', token);
+    this.startSessionWatcher();
   }
 
   private storePrivacyStatus(accepted: boolean): void {
@@ -82,6 +156,7 @@ export class AuthService {
   }
 
   logout(): void {
+    this.clearExpiryTimer();
     localStorage.removeItem('authToken');
     localStorage.removeItem('privacyPolicyAccepted');
     console.log('AuthService: Token eliminado de localStorage. Sesión cerrada.');
