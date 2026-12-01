@@ -1,0 +1,53 @@
+backend/src/main/java/com/smartspend/savings/SavingsController.java
+  s_bf2873f95b2700::t_1643b2c115a4d0 1-75
+backend/src/main/java/com/smartspend/savings/SavingsService.java
+  s_bf2873f95b2700::t_46554438e75ad1 1-120
+backend/src/main/java/com/smartspend/savings/dtos/SavingsGoalRequestDto.java
+  s_bf2873f95b2700::t_d120a01c5b55d4 1-16
+backend/src/main/java/com/smartspend/savings/dtos/SavingsMonthDto.java
+  s_bf2873f95b2700::t_4f09e49a590eac 1-12
+backend/src/main/java/com/smartspend/savings/dtos/SavingsOverviewDto.java
+  s_bf2873f95b2700::t_885e51e8d7bc2c 1-26
+backend/src/main/java/com/smartspend/transaction/TransactionRepository.java
+  s_bf2873f95b2700::t_a19103a55785eb 119-134
+backend/src/main/java/com/smartspend/user/User.java
+  s_bf2873f95b2700::t_5976d22f504bfe 43-46
+backend/src/main/resources/db/migration/V10__add_monthly_savings_goal.sql
+  s_bf2873f95b2700::t_cf3b2dfe605b1f 1-2
+backend/src/test/java/com/smartspend/unit/service/SavingsServiceTest.java
+  s_bf2873f95b2700::t_aef623fa033d85 1-147
+frontend/src/app/components/budgets/budgets.component.css
+  s_bf2873f95b2700::t_1ca79b503ca8a6 153-349,731-732,754
+frontend/src/app/components/budgets/budgets.component.html
+  s_bf2873f95b2700::t_76a9ff1d0b11d0 5-6,32-118,258-261,266
+frontend/src/app/components/budgets/budgets.component.ts
+  s_bf2873f95b2700::t_03548b90d4c251 4,9-10,14,34,50,62,67,69,111-114,117,119,171-233,282,307-314,323
+frontend/src/app/components/dashboard/dashboard.component.css
+  s_bf2873f95b2700::t_4acb80dc519e71 108,138,205,538,546,553-554,902-1025
+frontend/src/app/components/dashboard/dashboard.component.html
+  s_bf2873f95b2700::t_c09cba150ed9f9 274-317
+frontend/src/app/components/dashboard/dashboard.component.ts
+  s_bf2873f95b2700::t_c691a02c085132 60-62,117,296,301,304-306,308-312,319
+frontend/src/app/interfaces/savings.interface.ts
+  s_bf2873f95b2700::t_491742bf75d83a 1-25
+frontend/src/app/services/savings/savings.service.ts
+  s_bf2873f95b2700::t_c5a6bd5dfb4dbe 1-30
+postman/postman_collection.json
+  s_bf2873f95b2700::t_2d905e20a62f92 1783-2176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "49efa311643ff015a5e07c353ee1523c73437f48",
+  "prompts": {},
+  "sessions": {
+    "s_bf2873f95b2700": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_dcef36696ffeHbNOfuQ0k0xuD3",
+        "model": "claude-sonnet-5.5"
+      },
+      "human_author": "Juanmabm24 <jm.bustos.2022@alumnos.urjc.es>"
+    }
+  }
+}
