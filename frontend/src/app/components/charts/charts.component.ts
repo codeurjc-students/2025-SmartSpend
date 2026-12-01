@@ -16,6 +16,7 @@ import { Category } from '../../interfaces/category.interface';
 import { Transaction } from '../../interfaces/transaction.interface';
 import { TransactionFilters } from '../../interfaces/pagination.interface';
 import { GlobalOverviewComponent } from './global-overview/global-overview.component';
+import { ConfirmDialogService } from '../../services/confirm-dialog/confirm-dialog.service';
 
 @Component({
   selector: 'app-charts',
@@ -91,7 +92,8 @@ export class ChartsComponent implements OnInit, OnDestroy {
     private themeService: ThemeService,
     private transactionService: TransactionService,
     private categoryService: CategoryService,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    private confirmDialog: ConfirmDialogService
   ) {}
 
   ngOnInit() {
@@ -548,21 +550,70 @@ export class ChartsComponent implements OnInit, OnDestroy {
     this.isLoadingDetails = false;
   }
 
-  generateMonthlyPdf() {
-    if (!this.selectedAccountId || this.generatingPdf) return;
+  // ---------------------------------------------------------------- informe PDF
+
+  showReportModal = false;
+  reportForm = {
+    period: 'monthly' as 'monthly' | 'yearly',
+    year: this.currentYear,
+    month: this.currentMonth,
+    /** 'all' = todas las cuentas */
+    accountId: 'all' as 'all' | number
+  };
+
+  get reportYears(): number[] {
+    return [this.currentYear - 2, this.currentYear - 1, this.currentYear];
+  }
+
+  openReportModal(): void {
+    // Se precarga con el período que se está viendo en Gráficos
+    this.reportForm = {
+      period: this.viewType,
+      year: Number(this.selectedYear),
+      month: Number(this.selectedMonth),
+      accountId: 'all'
+    };
+    this.showReportModal = true;
+  }
+
+  closeReportModal(): void {
+    if (this.generatingPdf) return;
+    this.showReportModal = false;
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeReportModal(): void {
+    if (this.showReportModal) this.closeReportModal();
+  }
+
+  generateReport(): void {
+    if (this.generatingPdf) return;
     this.generatingPdf = true;
-    this.reportService.getReportData(this.selectedAccountId, this.selectedYear, this.selectedMonth)
-      .subscribe({
-        next: async (reportData) => {
-          try {
-            await this.reportService.generateMonthlyPdf(reportData, this.selectedYear, this.selectedMonth);
-          } catch (error) {
-            console.error('Error generando PDF:', error);
-          } finally {
-            this.generatingPdf = false;
-          }
-        },
-        error: () => { this.generatingPdf = false; }
-      });
+    const f = this.reportForm;
+
+    this.reportService.getReport({
+      year: Number(f.year),
+      month: f.period === 'monthly' ? Number(f.month) : null,
+      accountId: f.accountId === 'all' ? null : Number(f.accountId)
+    }).subscribe({
+      next: async (report) => {
+        try {
+          await this.reportService.downloadPdf(report);
+          this.showReportModal = false;
+        } catch (error) {
+          console.error('Error generando PDF:', error);
+          this.confirmDialog.alert({ title: 'No se pudo generar el PDF', message: 'Inténtalo de nuevo en unos segundos.' });
+        } finally {
+          this.generatingPdf = false;
+        }
+      },
+      error: (err) => {
+        this.generatingPdf = false;
+        this.confirmDialog.alert({
+          title: 'No se pudo generar el informe',
+          message: err?.error?.message || 'Inténtalo de nuevo en unos segundos.'
+        });
+      }
+    });
   }
 }

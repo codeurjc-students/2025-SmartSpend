@@ -14,9 +14,30 @@ import com.smartspend.report.dtos.ReportResponseDTO;
 public class ReportController {
 
     private final ReportService reportService;
+    private final FinancialReportService financialReportService;
 
-    public ReportController(ReportService reportService) {
+    public ReportController(ReportService reportService, FinancialReportService financialReportService) {
         this.reportService = reportService;
+        this.financialReportService = financialReportService;
+    }
+
+    /**
+     * Datos del informe PDF: mensual (con month) o anual (sin month), de todas las cuentas
+     * o de una concreta (accountId, que debe pertenecer al usuario).
+     */
+    @GetMapping
+    public ResponseEntity<?> getFinancialReport(
+            @RequestParam int year,
+            @RequestParam(required = false) Integer month,
+            @RequestParam(required = false) Long accountId,
+            Authentication authentication) {
+        try {
+            return ResponseEntity.ok(financialReportService.build(authentication.getName(), year, month, accountId));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        } catch (jakarta.persistence.EntityNotFoundException e) {
+            return ResponseEntity.status(404).body(java.util.Map.of("message", e.getMessage()));
+        }
     }
     
     @GetMapping("/report-data")

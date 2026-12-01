@@ -2516,6 +2516,293 @@
       ]
     },
     {
+      "name": "Report",
+      "description": "Informe PDF (/api/v1/report): mensual/anual, todas las cuentas o una, sin traspasos, y control de que la cuenta pertenece al usuario.",
+      "item": [
+        {
+          "name": "001 - Monthly report of all accounts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Scope covers all accounts\", function () {",
+                  "    pm.expect(r.accountId).to.eql(null);",
+                  "    pm.expect(r.scopeLabel).to.eql(\"Todas las cuentas\");",
+                  "    pm.expect(r.accountNames.length).to.be.at.least(2);",
+                  "});",
+                  "",
+                  "pm.test(\"Net = income - expenses and matches the transaction list\", function () {",
+                  "    pm.expect(Number(r.net)).to.be.closeTo(Number(r.income) - Number(r.expenses), 0.001);",
+                  "    const sum = type => r.transactions.filter(t => t.type === type).reduce((a, t) => a + Number(t.amount), 0);",
+                  "    pm.expect(sum(\"INCOME\")).to.be.closeTo(Number(r.income), 0.001);",
+                  "    pm.expect(sum(\"EXPENSE\")).to.be.closeTo(Number(r.expenses), 0.001);",
+                  "});",
+                  "",
+                  "pm.test(\"Transfers between own accounts are not listed\", function () {",
+                  "    pm.expect(r.transactions.map(t => t.title)).to.not.include(\"Traspaso salida\");",
+                  "    pm.expect(r.transactions.map(t => t.title)).to.not.include(\"Traspaso entrada\");",
+                  "});",
+                  "",
+                  "pm.test(\"Weekly breakdown covers the whole month\", function () {",
+                  "    pm.expect(r.breakdown.length).to.be.within(4, 5);",
+                  "    pm.expect(r.breakdown[0].label).to.eql(\"Días 1-7\");",
+                  "});",
+                  "",
+                  "pm.test(\"Top expenses are sorted and at most 5\", function () {",
+                  "    const amounts = r.topExpenses.map(t => Number(t.amount));",
+                  "    pm.expect(amounts.length).to.be.at.most(5);",
+                  "    pm.expect(amounts).to.eql([...amounts].sort((a, b) => b - a));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report?year={{currentYear}}&month={{currentMonth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "month",
+                  "value": "{{currentMonth}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "002 - Yearly report of one account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const r = pm.response.json();",
+                  "pm.test(\"Yearly report with 12 months for the selected account\", function () {",
+                  "    pm.expect(r.month).to.eql(null);",
+                  "    pm.expect(r.accountId).to.eql(Number(pm.environment.get(\"accountId\")));",
+                  "    pm.expect(r.breakdown).to.have.lengthOf(12);",
+                  "    pm.expect(r.budgets).to.be.an(\"array\").that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report?year={{currentYear}}&accountId={{accountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "accountId",
+                  "value": "{{accountId}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "003 - Report of an account that is not yours - Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report?year={{currentYear}}&accountId=999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "accountId",
+                  "value": "999999"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "004 - Old report endpoint rejects accounts that are not yours",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report/report-data?bankAccountId=999999&year={{currentYear}}&month={{currentMonth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report",
+                "report-data"
+              ],
+              "query": [
+                {
+                  "key": "bankAccountId",
+                  "value": "999999"
+                },
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "month",
+                  "value": "{{currentMonth}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "005 - Invalid month - Bad Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report?year=2026&month=13",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026"
+                },
+                {
+                  "key": "month",
+                  "value": "13"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "006 - Report without token - Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Request without token is rejected\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/report?year=2026",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2026"
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Cleanup",
       "description": "Borra el usuario de CI y todos sus datos (cuentas, movimientos, deudas) para no dejar basura en la base de datos.",
       "item": [

@@ -45,7 +45,9 @@ public class ReportService {
         
         User user = userRepository.findByUserEmail(userEmail).orElseThrow(() -> new RuntimeException("User not found"));
 
-        BankAccount bankAccount = bankAccountRepository.findById(bankAccountId).orElseThrow(() -> new RuntimeException("Bank account not found"));
+        // Solo cuentas del propio usuario (antes se podía pedir el informe de cualquier cuenta)
+        BankAccount bankAccount = bankAccountRepository.findByIdAndUser_UserId(bankAccountId, user.getUserId())
+            .orElseThrow(() -> new RuntimeException("Bank account not found"));
 
         LocalDate dateFrom = LocalDate.of(year, month, 1);
         LocalDate dateTo = dateFrom.withDayOfMonth(dateFrom.lengthOfMonth());
@@ -60,8 +62,11 @@ public class ReportService {
 
         LineChartDto lineChart = chartsService.getTimeLineChartByMonth(user.getUserEmail(), bankAccount.getId(), year, month);
 
-        Float incomesTotal = transactionRepository.findTotalByAccountAndDateRangeAndType(bankAccountId, dateFrom, dateTo, TransactionType.INCOME).floatValue();
-        Float expensesTotal = transactionRepository.findTotalByAccountAndDateRangeAndType(bankAccountId, dateFrom, dateTo, TransactionType.EXPENSE).floatValue();
+        // SUM devuelve null si no hay movimientos en el mes
+        java.math.BigDecimal incomes = transactionRepository.findTotalByAccountAndDateRangeAndType(bankAccountId, dateFrom, dateTo, TransactionType.INCOME);
+        java.math.BigDecimal expenses = transactionRepository.findTotalByAccountAndDateRangeAndType(bankAccountId, dateFrom, dateTo, TransactionType.EXPENSE);
+        Float incomesTotal = incomes != null ? incomes.floatValue() : 0f;
+        Float expensesTotal = expenses != null ? expenses.floatValue() : 0f;
         Float balance = incomesTotal - expensesTotal;
 
         StadisticsDto stadistics = new StadisticsDto(incomesTotal, expensesTotal, balance);
