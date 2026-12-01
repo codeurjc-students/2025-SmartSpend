@@ -58,7 +58,7 @@
 
             <div>
               <p class="uppercase tracking-wide text-xs text-slate-300 mb-1">Balance total</p>
-              <p class="text-slate-400">{{ getTotalBalance().toFixed(2) }} €</p>
+              <p class="text-slate-400">{{ getTotalBalance() | currency:'EUR':'symbol':'1.2-2':'es' }}</p>
             </div>
           </div>
 
@@ -131,7 +131,7 @@
                         <span class="text-xs bg-cyan-500/80 text-slate-950 px-2 py-1 rounded-full">Por defecto</span>
                       }
                     </div>
-                    <p class="text-sm text-slate-400">Saldo: {{ account.currentBalance.toFixed(2) }} € · 💵 {{ (account.cashBalance ?? 0).toFixed(2) }} €</p>
+                    <p class="text-sm text-slate-400">Banco {{ account.currentBalance | currency:'EUR':'symbol':'1.2-2':'es' }} · 💵 {{ (account.cashBalance ?? 0) | currency:'EUR':'symbol':'1.2-2':'es' }}</p>
                   </div>
 
                   <div class="flex flex-col items-end gap-2">
@@ -164,7 +164,7 @@
                   <p class="font-medium text-slate-200">Balance total</p>
                   <p class="text-sm text-slate-400">{{ bankAccounts.length }} cuenta(s)</p>
                 </div>
-                <p class="text-xl font-bold text-cyan-300">{{ getTotalBalance().toFixed(2) }} €</p>
+                <p class="text-xl font-bold text-cyan-300">{{ getTotalBalance() | currency:'EUR':'symbol':'1.2-2':'es' }}</p>
               </div>
             </div>
           }

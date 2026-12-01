@@ -1,3 +1,4 @@
+import { CurrencyPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BankAccount, BankAccountServiceService } from '../../services/bankAccount/bank-account-service.service';
@@ -17,7 +18,7 @@ interface UserInfo {
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [AccountFormComponent],
+  imports: [AccountFormComponent, CurrencyPipe],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css'
 })
