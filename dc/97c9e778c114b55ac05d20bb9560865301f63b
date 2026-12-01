@@ -1,0 +1,19 @@
+frontend/src/index.html
+  s_47cd9fa6e84480::t_fd5d6b2e68d46d 2,5-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "dc97c9e778c114b55ac05d20bb9560865301f63b",
+  "prompts": {},
+  "sessions": {
+    "s_47cd9fa6e84480": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fd9434b6-ff4d-47d6-84ec-7b673c6e7893",
+        "model": "unknown"
+      },
+      "human_author": "Juanmabm24 <jm.bustos.2022@alumnos.urjc.es>"
+    }
+  }
+}

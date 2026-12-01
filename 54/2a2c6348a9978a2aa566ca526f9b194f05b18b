@@ -1,0 +1,25 @@
+.github/workflows/README-DEPLOY.md
+  s_47cd9fa6e84480::t_8ba9acbcf64ae6 44-47
+.github/workflows/ci-complete.yml
+  s_47cd9fa6e84480::t_32a2dc8ba5a95a 43
+docker/ci/01-schema.sql
+  s_47cd9fa6e84480::t_0b32c77b772e1e 1-84
+docker/docker-compose-ci.yml
+  s_47cd9fa6e84480::t_8a741402810a63 4-27,31-33,38-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "542a2c6348a9978a2aa566ca526f9b194f05b18b",
+  "prompts": {},
+  "sessions": {
+    "s_47cd9fa6e84480": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fd9434b6-ff4d-47d6-84ec-7b673c6e7893",
+        "model": "unknown"
+      },
+      "human_author": "Juanmabm24 <jm.bustos.2022@alumnos.urjc.es>"
+    }
+  }
+}

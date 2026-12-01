@@ -1,0 +1,51 @@
+backend/src/main/java/com/smartspend/transaction/TransactionController.java
+  s_47cd9fa6e84480::t_6a4a254ba1a52f 210-217
+backend/src/main/java/com/smartspend/transaction/TransactionService.java
+  s_47cd9fa6e84480::t_6c204d93e09a57 669-729
+backend/src/test/java/com/smartspend/unit/service/TransactionServiceTest.java
+  s_47cd9fa6e84480::t_fd6bf6fa5d8d7f 1554-1653
+frontend/src/app/components/dashboard/dashboard.component.css
+  s_47cd9fa6e84480::t_dab5baffbddfae 859-899
+frontend/src/app/components/dashboard/dashboard.component.html
+  s_47cd9fa6e84480::t_ba6d52d25383a5 176-187
+frontend/src/app/components/dashboard/dashboard.component.ts
+  s_47cd9fa6e84480::t_c82f368f8503a5 1,57,104-105,397-423
+frontend/src/app/components/forecast-dashboard/fixed-expenses-card/fixed-expenses-card.component.html
+  s_47cd9fa6e84480::t_f15135a16c76ff 41-52
+frontend/src/app/components/forecast-dashboard/fixed-expenses-card/fixed-expenses-card.component.scss
+  s_47cd9fa6e84480::t_ab359cbb7238ac 226-272
+frontend/src/app/components/forecast-dashboard/fixed-expenses-card/fixed-expenses-card.component.ts
+  s_47cd9fa6e84480::t_2e7d03004ae679 2,6-7,18-19,21-52
+frontend/src/app/components/forecast-dashboard/forecast-dashboard.component.html
+  s_47cd9fa6e84480::t_2c804acf5857f4 44-45
+frontend/src/app/components/forecast-dashboard/forecast-dashboard.component.ts
+  s_47cd9fa6e84480::t_6cacd84611c496 74-80,89-90
+frontend/src/app/components/recurring-transactions/recurring-transactions.component.css
+  s_47cd9fa6e84480::t_d8823435b8f968 296-359
+frontend/src/app/components/recurring-transactions/recurring-transactions.component.html
+  s_47cd9fa6e84480::t_3c28fa04352089 15-18,48-62
+frontend/src/app/components/recurring-transactions/recurring-transactions.component.ts
+  s_47cd9fa6e84480::t_cb8ad5dfb4ee01 1,8,23-25,31-32,48,89-136
+frontend/src/app/services/transaction/transaction.service.ts
+  s_47cd9fa6e84480::t_4b472e68ef799c 120-124
+postman/README.md
+  s_47cd9fa6e84480::t_5a0838c6e8529a 68-94
+postman/postman_collection.json
+  s_47cd9fa6e84480::t_b666a2397bc944 660-1132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f4cfa094d0b25db52eed704a5d026316d876eecc",
+  "prompts": {},
+  "sessions": {
+    "s_47cd9fa6e84480": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fd9434b6-ff4d-47d6-84ec-7b673c6e7893",
+        "model": "unknown"
+      },
+      "human_author": "Juanmabm24 <jm.bustos.2022@alumnos.urjc.es>"
+    }
+  }
+}
