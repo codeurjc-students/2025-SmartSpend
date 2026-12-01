@@ -1,5 +1,7 @@
 package com.smartspend.user;
 
+import com.smartspend.budget.BudgetRepository;
+
 import com.smartspend.bankAccount.BankAccountRepository;
 import com.smartspend.category.CategoryRepository;
 import com.smartspend.transaction.DebtRepository;
@@ -17,6 +19,7 @@ public class UserService {
     @Autowired private TransactionRepository transactionRepository;
     @Autowired private BankAccountRepository bankAccountRepository;
     @Autowired private CategoryRepository categoryRepository;
+    @Autowired private BudgetRepository budgetRepository;
 
     @Transactional
     public void acceptPrivacyPolicy(String email) {
@@ -32,6 +35,7 @@ public class UserService {
             .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado: " + email));
         Long userId = user.getUserId();
         // Borrado en cascada manual respetando integridad referencial
+        budgetRepository.deleteByUser_UserId(userId);
         debtRepository.deleteByTransaction_Account_User_UserId(userId);
         transactionRepository.deleteByAccount_User_UserId(userId);
         bankAccountRepository.deleteByUser_UserId(userId);

@@ -21,6 +21,7 @@ export class NavBarComponent {
     { label: 'HISTORIAL', route: '/all-transactions' },
     { label: 'GRÁFICOS', route: '/charts' },
     { label: 'PREVISIÓN', route: '/forecast' },
+    { label: 'PRESUPUESTOS', route: '/budgets' },
     { label: 'RECURRENTES', route: '/recurring-transactions' },
     { label: 'PERFIL', route: '/profile' }
   ];

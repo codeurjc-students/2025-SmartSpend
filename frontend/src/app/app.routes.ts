@@ -13,6 +13,7 @@ import { RecurringTransactionsComponent } from './components/recurring-transacti
 import { OnboardingComponent } from './components/onboarding/onboarding.component';
 import { PrivacyPolicyComponent } from './components/legal/privacy-policy.component';
 import { TermsComponent } from './components/legal/terms.component';
+import { BudgetsComponent } from './components/budgets/budgets.component';
 
 export const routes: Routes = [
     { path: '', redirectTo: '/login', pathMatch: 'full' },
@@ -26,6 +27,7 @@ export const routes: Routes = [
     { path: 'dashboard', canActivate: [authGuard], component: DashboardComponent },
     { path: 'charts', canActivate: [authGuard], component: ChartsComponent },
     { path: 'forecast', canActivate: [authGuard], component: ForecastDashboardComponent },
+    { path: 'budgets', canActivate: [authGuard], component: BudgetsComponent },
     { path: 'recurring-transactions', canActivate: [authGuard], component: RecurringTransactionsComponent },
     { path: 'transaction/:id', canActivate: [authGuard], component: TransactionDetailComponent },
     { path: 'profile', canActivate: [authGuard], component: ProfileComponent }

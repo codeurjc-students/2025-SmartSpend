@@ -15,6 +15,8 @@ import { ActiveAccountService } from '../../services/active-account/active-accou
 import { AnalysisService } from '../../services/analysis.service';
 import { ChartsService } from '../../services/charts.service';
 import { TransactionService } from '../../services/transaction/transaction.service';
+import { BudgetService } from '../../services/budget/budget.service';
+import { BudgetStatus } from '../../interfaces/budget.interface';
 
 Chart.register(...registerables);
 
@@ -55,6 +57,9 @@ export class DashboardComponent implements OnInit {
   fixedExpenses: Transaction[] = [];
   isLoadingFixedExpenses = false;
   payingFixedExpenseId: number | null = null;
+  /** Presupuestos del mes actual para la caja del dashboard (total primero, luego por % usado) */
+  budgetItems: BudgetStatus[] = [];
+  budgetsLoaded = false;
 
   monthlyBalanceChartData: ChartConfiguration<'bar'>['data'] | null = null;
   isLoadingMonthlyBalance = false;
@@ -102,12 +107,14 @@ export class DashboardComponent implements OnInit {
     private chartsService: ChartsService,
     private transactionService: TransactionService,
     private router: Router,
-    private confirmDialog: ConfirmDialogService
+    private confirmDialog: ConfirmDialogService,
+    private budgetService: BudgetService
   ) {}
 
   ngOnInit(): void {
     this.loadUserAccounts();
     this.loadPendingDebtsSummary();
+    this.loadBudgets();
 
     // Suscribirse a cambios en la cuenta activa
     this.activeAccountService.activeAccount$.subscribe(account => {
@@ -286,13 +293,30 @@ export class DashboardComponent implements OnInit {
     }
 
     this.loadPendingDebtsSummary();
+    this.loadBudgets();
 
     setTimeout(() => this.successMessage = '', 3000);
+  }
+
+  private loadBudgets(): void {
+    this.budgetService.getOverview().subscribe({
+      next: (overview) => {
+        const categories = [...overview.categories].sort((a, b) => b.percentage - a.percentage);
+        this.budgetItems = [...(overview.total ? [overview.total] : []), ...categories];
+        this.budgetsLoaded = true;
+      },
+      // Secundario: si falla, se muestra el estado vacío
+      error: () => {
+        this.budgetItems = [];
+        this.budgetsLoaded = true;
+      }
+    });
   }
 
   onTransactionDeletedSuccess(): void {
     console.log('Dashboard: Transacción eliminada exitosamente. Recargando cuentas para actualizar el saldo.');
     this.loadUserAccounts();
+    this.loadBudgets();
 
     if (this.activeAccount?.id) {
       this.loadFixedExpenses(this.activeAccount.id);

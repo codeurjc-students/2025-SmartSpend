@@ -271,6 +271,50 @@
           }
         </div>
       </div>
+      <!-- Budgets -->
+      <div class="grid-section budgets-box">
+        <div class="section-header section-header--with-link">
+          <h3>🎯 Presupuestos</h3>
+          <a routerLink="/budgets" class="section-link">Ver todo ›</a>
+        </div>
+        @if (!budgetsLoaded) {
+          <div class="section-content">
+            <div class="spinner spinner-md"></div>
+          </div>
+        } @else if (budgetItems.length === 0) {
+          <div class="section-content budgets-empty">
+            <p>No tienes presupuestos todavía.</p>
+            <a routerLink="/budgets" class="section-link">Crear mi primer presupuesto ›</a>
+          </div>
+        } @else {
+          <div class="section-content scrollable-content budgets-list-content">
+            <ul class="budgets-list">
+              @for (b of budgetItems; track b.id) {
+                <li>
+                  <a class="budget-item" routerLink="/budgets" [attr.data-status]="b.status"
+                     [attr.aria-label]="(b.categoryName ?? 'Total del mes') + ': ' + b.percentage + ' % usado'">
+                    <div class="budget-row">
+                      <span class="budget-name">
+                        <span aria-hidden="true">{{ b.categoryIcon ?? '📊' }}</span>
+                        {{ b.categoryName ?? 'Total del mes' }}
+                      </span>
+                      <span class="budget-figures">
+                        {{ b.spent | currency:'EUR':'symbol':'1.0-0' }} / {{ b.amount | currency:'EUR':'symbol':'1.0-0' }}
+                      </span>
+                    </div>
+                    <div class="budget-bar" aria-hidden="true">
+                      <div class="budget-bar-fill" [style.width.%]="b.percentage > 100 ? 100 : b.percentage"></div>
+                    </div>
+                    <span class="budget-pct">
+                      {{ b.percentage }} %{{ b.status === 'EXCEEDED' ? ' · superado' : b.status === 'WARNING' ? ' · cerca del límite' : '' }}
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
     </div>
   }
 
