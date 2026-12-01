@@ -89,6 +89,22 @@
 
   <!-- Main Grid Layout (solo si hay cuentas y el modal no está abierto) -->
   @if (accounts.length > 0 && !showCreateAccountForm && !isLoading) {
+    <div class="dashboard-main">
+    <!-- Avisos de presupuestos (solo si alguno pasa del 80 %) -->
+    @if (budgetAlerts.length > 0) {
+      <a class="budget-alert-strip" routerLink="/budgets" [attr.data-level]="budgetAlertLevel">
+        <span class="budget-alert-icon" aria-hidden="true">{{ budgetAlertLevel === 'EXCEEDED' ? '⛔' : '⚠️' }}</span>
+        <span class="budget-alert-text">
+          @for (alert of budgetAlerts; track alert.id; let last = $last) {
+            <span class="budget-alert-item" [attr.data-level]="alert.status">
+              <strong>{{ alert.categoryName ?? 'Total del mes' }}</strong>
+              {{ alert.status === 'EXCEEDED' ? 'superado' : 'al' }} {{ alert.percentage }} %
+            </span>@if (!last) {<span class="budget-alert-sep" aria-hidden="true">·</span>}
+          }
+        </span>
+        <span class="budget-alert-cta">Ver presupuestos ›</span>
+      </a>
+    }
     <div class="dashboard-grid">
       <!-- Fixed Expenses -->
       <div class="grid-section fixed-expenses">
@@ -271,6 +287,7 @@
           }
         </div>
       </div>
+    </div>
     </div>
   }
 

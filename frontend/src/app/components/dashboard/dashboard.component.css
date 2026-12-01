@@ -96,6 +96,69 @@
    DASHBOARD GRID LAYOUT
    ======================================== */
 
+.dashboard-main {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== Franja de avisos de presupuestos ===== */
+.budget-alert-strip {
+  --tone: var(--color-warning);
+  margin: 1rem 1rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  background: color-mix(in srgb, var(--tone) 10%, var(--surface-panel-bg));
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: 0.88rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.budget-alert-strip[data-level="EXCEEDED"] { --tone: var(--color-danger); }
+
+.budget-alert-strip:hover {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface-panel-bg));
+}
+
+.budget-alert-strip:focus-visible {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+
+.budget-alert-icon { flex-shrink: 0; }
+
+.budget-alert-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.budget-alert-item[data-level="EXCEEDED"] strong { color: var(--color-danger); }
+.budget-alert-item[data-level="WARNING"] strong { color: var(--color-warning); }
+
+.budget-alert-sep { opacity: 0.5; }
+
+.budget-alert-cta {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--tone);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .budget-alert-strip { flex-wrap: wrap; }
+  .budget-alert-cta { width: 100%; text-align: right; }
+}
+
 .dashboard-grid {
   display: grid;
   grid-template-columns: 1fr 2fr 1fr;

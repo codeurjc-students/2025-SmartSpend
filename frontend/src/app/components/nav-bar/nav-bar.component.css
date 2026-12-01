@@ -101,8 +101,21 @@
   transform: rotate(20deg);
 }
 
-/* RESPONSIVE MOVIL */
-@media (max-width: 650px) {
+/* PANTALLAS MEDIANAS: enlaces más compactos para que quepan los 7 */
+@media (min-width: 1025px) and (max-width: 1320px) {
+  .nav-links {
+    gap: 0.35rem;
+  }
+
+  .nav-links a {
+    padding: 0.4rem 0.6rem;
+    font-size: 0.82rem;
+    letter-spacing: 0.3px;
+  }
+}
+
+/* RESPONSIVE MOVIL / TABLET: menú hamburguesa */
+@media (max-width: 1024px) {
   .nav-bar {
     padding: 0.8rem 1rem;
   }

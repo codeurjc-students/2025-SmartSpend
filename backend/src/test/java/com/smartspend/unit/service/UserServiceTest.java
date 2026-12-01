@@ -1,5 +1,7 @@
 package com.smartspend.unit.service;
 
+import com.smartspend.budget.BudgetRepository;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -28,6 +30,7 @@ class UserServiceTest {
     @Mock private TransactionRepository transactionRepository;
     @Mock private BankAccountRepository bankAccountRepository;
     @Mock private CategoryRepository categoryRepository;
+    @Mock private BudgetRepository budgetRepository;
 
     @InjectMocks
     private UserService userService;
@@ -69,8 +72,9 @@ class UserServiceTest {
 
         userService.deleteAccount("juan@test.com");
 
-        // Verify cascade order: debts → transactions → accounts → categories → user
-        var order = inOrder(debtRepository, transactionRepository, bankAccountRepository, categoryRepository, userRepository);
+        // Verify cascade order: budgets → debts → transactions → accounts → categories → user
+        var order = inOrder(budgetRepository, debtRepository, transactionRepository, bankAccountRepository, categoryRepository, userRepository);
+        order.verify(budgetRepository).deleteByUser_UserId(1L);
         order.verify(debtRepository).deleteByTransaction_Account_User_UserId(1L);
         order.verify(transactionRepository).deleteByAccount_User_UserId(1L);
         order.verify(bankAccountRepository).deleteByUser_UserId(1L);

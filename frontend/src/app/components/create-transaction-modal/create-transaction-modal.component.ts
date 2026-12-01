@@ -1,3 +1,6 @@
+import { BudgetService } from '../../services/budget/budget.service';
+import { BudgetStatus } from '../../interfaces/budget.interface';
+import { ConfirmDialogService } from '../../services/confirm-dialog/confirm-dialog.service';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -68,7 +71,9 @@ export class CreateTransactionModalComponent implements OnInit, OnChanges, OnDes
     private transactionService: TransactionService,
     private categoryService: CategoryService,
     private activeAccountService: ActiveAccountService,
-    private bankAccountService: BankAccountServiceService
+    private bankAccountService: BankAccountServiceService,
+    private budgetService: BudgetService,
+    private confirmDialog: ConfirmDialogService
   ) {}
 
   ngOnInit(): void {
@@ -425,12 +430,65 @@ export class CreateTransactionModalComponent implements OnInit, OnChanges, OnDes
       next: (transaction) => {
         this.transactionCreated.emit(transaction);
         this.close();
+        this.notifyBudgetThresholds(transaction);
       },
       error: (err) => {
         console.error('Error creating transaction:', err);
         this.errorMessage = err.error?.message || 'Error al crear la transacción. Inténtalo de nuevo.';
         this.isLoading = false;
       }
+    });
+  }
+
+  /**
+   * Tras crear un gasto, avisa si ese gasto ha hecho cruzar el 80 % o el 100 %
+   * del presupuesto de su categoría o del límite total del mes.
+   */
+  private notifyBudgetThresholds(transaction: Transaction): void {
+    if (transaction.type !== 'EXPENSE' || transaction.excludeFromStats) return;
+
+    const [year, month] = (transaction.date ?? '').split('-').map(Number);
+    if (!year || !month) return;
+    const added = Number(transaction.effectiveAmount ?? transaction.amount ?? 0);
+    if (!(added > 0)) return;
+
+    this.budgetService.getOverview(year, month).subscribe({
+      next: (overview) => {
+        const crossed = (b: BudgetStatus | null | undefined) => {
+          if (!b || Number(b.amount) <= 0) return null;
+          const before = ((Number(b.spent) - added) / Number(b.amount)) * 100;
+          if (before <= 100 && b.percentage > 100) return 'EXCEEDED';
+          if (before < 80 && b.percentage >= 80) return 'WARNING';
+          return null;
+        };
+
+        const category = overview.categories.find(b => b.categoryId === transaction.category?.id);
+        const hits = [
+          { budget: category, level: crossed(category) },
+          { budget: overview.total, level: crossed(overview.total) }
+        ].filter(h => h.budget && h.level) as { budget: BudgetStatus; level: 'WARNING' | 'EXCEEDED' }[];
+
+        if (hits.length === 0) return;
+
+        const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n));
+        const lines = hits.map(({ budget, level }) => {
+          const name = budget.categoryName ?? 'el límite total del mes';
+          return level === 'EXCEEDED'
+            ? `Has superado ${budget.categoryName ? 'el presupuesto de ' + name : name} en ${eur(Math.abs(budget.remaining))}.`
+            : `Llevas el ${budget.percentage} % de ${budget.categoryName ? 'tu presupuesto de ' + name : name}: te quedan ${eur(budget.remaining)}.`;
+        });
+        const exceeded = hits.some(h => h.level === 'EXCEEDED');
+
+        this.confirmDialog.alert({
+          title: exceeded ? 'Presupuesto superado' : 'Cerca del límite',
+          message: lines.join(' '),
+          highlight: hits.map(h => `${h.budget.categoryName ?? 'Total'}: ${h.budget.percentage} %`).join(' · '),
+          confirmText: 'Entendido',
+          tone: exceeded ? 'danger' : 'info'
+        });
+      },
+      // El aviso es secundario: si falla, no molestamos al usuario
+      error: () => undefined
     });
   }
 

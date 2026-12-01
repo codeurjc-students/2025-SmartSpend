@@ -15,6 +15,8 @@ import { ActiveAccountService } from '../../services/active-account/active-accou
 import { AnalysisService } from '../../services/analysis.service';
 import { ChartsService } from '../../services/charts.service';
 import { TransactionService } from '../../services/transaction/transaction.service';
+import { BudgetService } from '../../services/budget/budget.service';
+import { BudgetStatus } from '../../interfaces/budget.interface';
 
 Chart.register(...registerables);
 
@@ -55,6 +57,8 @@ export class DashboardComponent implements OnInit {
   fixedExpenses: Transaction[] = [];
   isLoadingFixedExpenses = false;
   payingFixedExpenseId: number | null = null;
+  /** Presupuestos del mes actual al 80 % o más (franja de avisos) */
+  budgetAlerts: BudgetStatus[] = [];
 
   monthlyBalanceChartData: ChartConfiguration<'bar'>['data'] | null = null;
   isLoadingMonthlyBalance = false;
@@ -102,12 +106,14 @@ export class DashboardComponent implements OnInit {
     private chartsService: ChartsService,
     private transactionService: TransactionService,
     private router: Router,
-    private confirmDialog: ConfirmDialogService
+    private confirmDialog: ConfirmDialogService,
+    private budgetService: BudgetService
   ) {}
 
   ngOnInit(): void {
     this.loadUserAccounts();
     this.loadPendingDebtsSummary();
+    this.loadBudgetAlerts();
 
     // Suscribirse a cambios en la cuenta activa
     this.activeAccountService.activeAccount$.subscribe(account => {
@@ -286,13 +292,34 @@ export class DashboardComponent implements OnInit {
     }
 
     this.loadPendingDebtsSummary();
+    this.loadBudgetAlerts();
 
     setTimeout(() => this.successMessage = '', 3000);
+  }
+
+  /** Nivel más grave de la franja de avisos */
+  get budgetAlertLevel(): 'WARNING' | 'EXCEEDED' {
+    return this.budgetAlerts.some(a => a.status === 'EXCEEDED') ? 'EXCEEDED' : 'WARNING';
+  }
+
+  private loadBudgetAlerts(): void {
+    this.budgetService.getOverview().subscribe({
+      next: (overview) => {
+        const all = [...(overview.total ? [overview.total] : []), ...overview.categories];
+        this.budgetAlerts = all
+          .filter(b => b.status !== 'OK')
+          .sort((a, b) => b.percentage - a.percentage)
+          .slice(0, 4);
+      },
+      // Los avisos son secundarios: si falla, no se muestra la franja
+      error: () => this.budgetAlerts = []
+    });
   }
 
   onTransactionDeletedSuccess(): void {
     console.log('Dashboard: Transacción eliminada exitosamente. Recargando cuentas para actualizar el saldo.');
     this.loadUserAccounts();
+    this.loadBudgetAlerts();
 
     if (this.activeAccount?.id) {
       this.loadFixedExpenses(this.activeAccount.id);
