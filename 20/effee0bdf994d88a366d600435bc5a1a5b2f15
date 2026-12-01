@@ -1,0 +1,45 @@
+backend/src/test/java/com/smartspend/unit/service/FinancialReportServiceTest.java
+  s_dd9d566d4511c5::t_43c6c00ed36b6b 1-161
+backend/src/test/java/com/smartspend/unit/service/ReportServiceTest.java
+  s_dd9d566d4511c5::t_6353d5531b441a 92,122-136
+frontend/src/app/components/charts/charts.component.css
+  s_dd9d566d4511c5::t_daa69e8511fdb9 131-320
+frontend/src/app/components/charts/charts.component.html
+  s_dd9d566d4511c5::t_1af5e8778f2fda 5-20,23-91
+frontend/src/app/components/charts/charts.component.ts
+  s_dd9d566d4511c5::t_acf5f9420e4bf5 19,95-96,553-590,592-617
+frontend/src/app/interfaces/report.interface.ts
+  s_dd9d566d4511c5::t_337aaa0c9848c3 1-58
+frontend/src/app/services/report.service.ts
+  s_dd9d566d4511c5::t_80c960af24422e 1,5-13,21,23,25-30,34-35,37-41,43
+frontend/src/app/services/report/financial-report-pdf.ts
+  s_dd9d566d4511c5::t_1887fdede40f0f 1-466
+postman/postman_collection.json
+  s_dd9d566d4511c5::t_610cfaeb963f5e 2518-2804
+backend/src/main/java/com/smartspend/report/FinancialReportService.java
+  s_dd9d566d4511c5::t_ecedba46dfd79e 1-221
+backend/src/main/java/com/smartspend/report/ReportController.java
+  s_dd9d566d4511c5::t_c65b93a93f6657 17,19,21-40
+backend/src/main/java/com/smartspend/report/ReportService.java
+  s_dd9d566d4511c5::t_52c2a20a1bc323 48-50,65-69
+backend/src/main/java/com/smartspend/report/dtos/FinancialReportDto.java
+  s_dd9d566d4511c5::t_f866a309ed6f2f 1-48
+backend/src/main/java/com/smartspend/transaction/TransactionRepository.java
+  s_dd9d566d4511c5::t_fbc50a29b4edb8 135-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "20effee0bdf994d88a366d600435bc5a1a5b2f15",
+  "prompts": {},
+  "sessions": {
+    "s_dd9d566d4511c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7222172-6d36-410f-96ad-6faf9950c6b8",
+        "model": "unknown"
+      },
+      "human_author": "Juanmabm24 <jm.bustos.2022@alumnos.urjc.es>"
+    }
+  }
+}
