@@ -1,0 +1,132 @@
+frontend/src/index.html
+  s_47cd9fa6e84480::t_fd5d6b2e68d46d 2,5-10
+frontend/src/app/app.component.ts
+  s_47cd9fa6e84480::t_50cf14cdd61e8e 9,38,47
+  s_47cd9fa6e84480::t_9b5188ba9c2171 11,23
+frontend/src/app/auth.interceptor.ts
+  s_47cd9fa6e84480::t_30b4f3fa3ea3ae 1,11,16-17,40
+frontend/src/app/components/auth-components/login-register/login-register.component.css
+  s_47cd9fa6e84480::t_260c96200281d6 291-302
+frontend/src/app/components/auth-components/login-register/login-register.component.html
+  s_47cd9fa6e84480::t_92b94e8a4ffafe 8-13
+frontend/src/app/components/auth-components/login-register/login-register.component.ts
+  s_47cd9fa6e84480::t_e1002d58c9c604 4,23-24,30,37-44,56,106
+frontend/src/app/services/auth/auth.service.ts
+  s_47cd9fa6e84480::t_f4b02f15a275dc 1-3,16-20,24-89,116,159
+frontend/src/app/app.component.html
+  s_47cd9fa6e84480::t_f34fa0848c7f26 28-29
+frontend/src/app/components/all-transactions/all-transactions.component.ts
+  s_47cd9fa6e84480::t_0a615706666b18 13,55-56,193-200
+frontend/src/app/components/confirm-dialog/confirm-dialog.component.css
+  s_47cd9fa6e84480::t_73e9636367cb1b 1-175
+frontend/src/app/components/confirm-dialog/confirm-dialog.component.html
+  s_47cd9fa6e84480::t_c473bc9b92286c 1-49
+frontend/src/app/components/confirm-dialog/confirm-dialog.component.ts
+  s_47cd9fa6e84480::t_1b120dc9f577e7 1-32
+frontend/src/app/services/confirm-dialog/confirm-dialog.service.ts
+  s_47cd9fa6e84480::t_88f745dd713638 1-56
+backend/src/main/java/com/smartspend/transaction/TransactionController.java
+  s_47cd9fa6e84480::t_6a4a254ba1a52f 210-217
+backend/src/main/java/com/smartspend/transaction/TransactionService.java
+  s_47cd9fa6e84480::t_6c204d93e09a57 669-729
+backend/src/test/java/com/smartspend/unit/service/TransactionServiceTest.java
+  s_47cd9fa6e84480::t_fd6bf6fa5d8d7f 1554-1653
+frontend/src/app/components/dashboard/dashboard.component.css
+  s_47cd9fa6e84480::t_dab5baffbddfae 922-962
+  s_47cd9fa6e84480::t_b0cfa5f9025efa 99-161
+frontend/src/app/components/dashboard/dashboard.component.html
+  s_47cd9fa6e84480::t_ba6d52d25383a5 192-203
+  s_47cd9fa6e84480::t_8ac028d1465962 92-107,291
+frontend/src/app/components/dashboard/dashboard.component.ts
+  s_47cd9fa6e84480::t_c82f368f8503a5 1,59,108,424-450
+  s_47cd9fa6e84480::t_7a08e80e7de764 18-19,60-61,109-110,116,295,300-318,322
+frontend/src/app/components/forecast-dashboard/fixed-expenses-card/fixed-expenses-card.component.html
+  s_47cd9fa6e84480::t_f15135a16c76ff 41-52
+frontend/src/app/components/forecast-dashboard/fixed-expenses-card/fixed-expenses-card.component.scss
+  s_47cd9fa6e84480::t_ab359cbb7238ac 226-272
+frontend/src/app/components/forecast-dashboard/fixed-expenses-card/fixed-expenses-card.component.ts
+  s_47cd9fa6e84480::t_2e7d03004ae679 2,6-7,18-19,21-52
+frontend/src/app/components/forecast-dashboard/forecast-dashboard.component.html
+  s_47cd9fa6e84480::t_2c804acf5857f4 44-45
+frontend/src/app/components/forecast-dashboard/forecast-dashboard.component.ts
+  s_47cd9fa6e84480::t_6cacd84611c496 74-80,89-90
+frontend/src/app/components/recurring-transactions/recurring-transactions.component.css
+  s_47cd9fa6e84480::t_d8823435b8f968 296-359
+frontend/src/app/components/recurring-transactions/recurring-transactions.component.html
+  s_47cd9fa6e84480::t_3c28fa04352089 15-18,48-62
+frontend/src/app/components/recurring-transactions/recurring-transactions.component.ts
+  s_47cd9fa6e84480::t_cb8ad5dfb4ee01 1,8,23-25,31-32,48,89-136
+frontend/src/app/services/transaction/transaction.service.ts
+  s_47cd9fa6e84480::t_4b472e68ef799c 120-124
+postman/README.md
+  s_47cd9fa6e84480::t_5a0838c6e8529a 68-94
+postman/postman_collection.json
+  s_47cd9fa6e84480::t_b666a2397bc944 660-1048,1783-1866
+  s_47cd9fa6e84480::t_ba9ce342925a95 1049-1782
+.github/workflows/README-DEPLOY.md
+  s_47cd9fa6e84480::t_8ba9acbcf64ae6 44-47
+.github/workflows/ci-complete.yml
+  s_47cd9fa6e84480::t_32a2dc8ba5a95a 43
+docker/ci/01-schema.sql
+  s_47cd9fa6e84480::t_0b32c77b772e1e 1-84
+docker/docker-compose-ci.yml
+  s_47cd9fa6e84480::t_8a741402810a63 4-27,31-33,38-44
+backend/src/main/java/com/smartspend/budget/Budget.java
+  s_47cd9fa6e84480::t_3fa3f6f9553b7c 1-70
+backend/src/main/java/com/smartspend/budget/BudgetController.java
+  s_47cd9fa6e84480::t_5b54a4987d72bd 1-82
+backend/src/main/java/com/smartspend/budget/BudgetRepository.java
+  s_47cd9fa6e84480::t_fc8f4b05837e32 1-19
+backend/src/main/java/com/smartspend/budget/BudgetService.java
+  s_47cd9fa6e84480::t_980886eaa2ecc6 1-210
+backend/src/main/java/com/smartspend/budget/dtos/BudgetOverviewDto.java
+  s_47cd9fa6e84480::t_f4c36a3a48d516 1-22
+backend/src/main/java/com/smartspend/budget/dtos/BudgetRequestDto.java
+  s_47cd9fa6e84480::t_562f1c8a2aaeec 1-19
+backend/src/main/java/com/smartspend/budget/dtos/BudgetStatusDto.java
+  s_47cd9fa6e84480::t_1a776fa463c2be 1-21
+backend/src/main/java/com/smartspend/transaction/TransactionRepository.java
+  s_47cd9fa6e84480::t_c649b5518fc744 103-118
+backend/src/main/java/com/smartspend/user/UserService.java
+  s_47cd9fa6e84480::t_42f130edd4414b 3-4,22,38
+backend/src/main/resources/db/migration/V9__create_budgets.sql
+  s_47cd9fa6e84480::t_8181c7536ed124 1-14
+backend/src/test/java/com/smartspend/unit/service/BudgetServiceTest.java
+  s_47cd9fa6e84480::t_ed0d1696a4767c 1-287
+backend/src/test/java/com/smartspend/unit/service/UserServiceTest.java
+  s_47cd9fa6e84480::t_377dd21ed71c63 3-4,33,75-77
+frontend/src/app/app.routes.ts
+  s_47cd9fa6e84480::t_cc80e80f1af74f 16,30
+frontend/src/app/components/budgets/budgets.component.css
+  s_47cd9fa6e84480::t_7a9aa54cf6189e 1-556
+frontend/src/app/components/budgets/budgets.component.html
+  s_47cd9fa6e84480::t_f606689d49a87b 1-205
+frontend/src/app/components/budgets/budgets.component.ts
+  s_47cd9fa6e84480::t_66d349b2a63f54 1-270
+frontend/src/app/components/create-transaction-modal/create-transaction-modal.component.ts
+  s_47cd9fa6e84480::t_e94a57d7350827 1-3,74-76,433,443-494
+frontend/src/app/components/nav-bar/nav-bar.component.css
+  s_47cd9fa6e84480::t_da3dc9148e8284 104-118
+frontend/src/app/components/nav-bar/nav-bar.component.ts
+  s_47cd9fa6e84480::t_52b44a7911ec01 24
+frontend/src/app/interfaces/budget.interface.ts
+  s_47cd9fa6e84480::t_86ffe5a133dc09 1-32
+frontend/src/app/services/budget/budget.service.ts
+  s_47cd9fa6e84480::t_a7806e01efc493 1-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a2de2203b90fa0b5e81da1ac1c26528e09da92a9",
+  "prompts": {},
+  "sessions": {
+    "s_47cd9fa6e84480": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fd9434b6-ff4d-47d6-84ec-7b673c6e7893",
+        "model": "unknown"
+      },
+      "human_author": "Juanmabm24 <jm.bustos.2022@alumnos.urjc.es>"
+    }
+  }
+}
