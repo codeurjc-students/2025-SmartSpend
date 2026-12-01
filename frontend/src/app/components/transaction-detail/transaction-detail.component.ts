@@ -188,6 +188,8 @@ export class TransactionDetailComponent implements OnInit {
   }
 
   pendingDebtConfirm: { id: number; name: string } | null = null;
+  /** El amigo pagó su parte en efectivo (sube el efectivo) o por banco */
+  debtPaidInCash = false;
 
   onDebtPaidChange(debtId: number, checked: boolean): void {
     if (!checked || !this.transactionId) return;
@@ -195,6 +197,7 @@ export class TransactionDetailComponent implements OnInit {
     const debt = this.transaction?.debts?.find(d => d.id === debtId);
     if (debt) debt.isPaid = false;
     this.pendingDebtConfirm = { id: debtId, name: debt?.name ?? '' };
+    this.debtPaidInCash = false;
   }
 
   confirmDebtPayment(): void {
@@ -202,7 +205,7 @@ export class TransactionDetailComponent implements OnInit {
     const debtId = this.pendingDebtConfirm.id;
     this.pendingDebtConfirm = null;
     this.updatingDebtId = debtId;
-    this.transactionService.markDebtAsPaid(this.transactionId, debtId).subscribe({
+    this.transactionService.markDebtAsPaid(this.transactionId, debtId, this.debtPaidInCash).subscribe({
       next: (updatedTransaction) => {
         this.transaction = updatedTransaction;
         this.error = null;

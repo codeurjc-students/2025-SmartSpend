@@ -26,11 +26,11 @@
               <div class="flex items-center gap-4">
                 <div class="w-16 h-16 rounded-full bg-slate-600 flex items-center justify-center">
                   <span class="text-xl font-semibold text-slate-200">
-                    {{ (userInfo?.sub || 'Usuario').charAt(0).toUpperCase() }}
+                    {{ displayName.charAt(0).toUpperCase() }}
                   </span>
                 </div>
                 <div>
-                  <p class="text-lg font-semibold text-slate-100">Usuario</p>
+                  <p class="text-lg font-semibold text-slate-100">{{ displayName }}</p>
                   <p class="text-sm text-slate-400">{{ userInfo?.sub || 'email@ejemplo.com' }}</p>
                 </div>
               </div>
@@ -58,7 +58,7 @@
 
             <div>
               <p class="uppercase tracking-wide text-xs text-slate-300 mb-1">Balance total</p>
-              <p class="text-slate-400">{{ getTotalBalance().toFixed(2) }} €</p>
+              <p class="text-slate-400">{{ getTotalBalance() | currency:'EUR':'symbol':'1.2-2':'es' }}</p>
             </div>
           </div>
 
@@ -131,7 +131,7 @@
                         <span class="text-xs bg-cyan-500/80 text-slate-950 px-2 py-1 rounded-full">Por defecto</span>
                       }
                     </div>
-                    <p class="text-sm text-slate-400">Saldo: {{ account.currentBalance.toFixed(2) }} €</p>
+                    <p class="text-sm text-slate-400">Banco {{ account.currentBalance | currency:'EUR':'symbol':'1.2-2':'es' }} · 💵 {{ (account.cashBalance ?? 0) | currency:'EUR':'symbol':'1.2-2':'es' }}</p>
                   </div>
 
                   <div class="flex flex-col items-end gap-2">
@@ -164,7 +164,7 @@
                   <p class="font-medium text-slate-200">Balance total</p>
                   <p class="text-sm text-slate-400">{{ bankAccounts.length }} cuenta(s)</p>
                 </div>
-                <p class="text-xl font-bold text-cyan-300">{{ getTotalBalance().toFixed(2) }} €</p>
+                <p class="text-xl font-bold text-cyan-300">{{ getTotalBalance() | currency:'EUR':'symbol':'1.2-2':'es' }}</p>
               </div>
             </div>
           }
@@ -181,3 +181,30 @@
   </app-account-form>
 
 </div>
+
+<!-- Modal: editar perfil (nombre visible) -->
+@if (showEditProfile) {
+  <div class="modal-overlay show profile-overlay" (click)="closeEditProfile()" (keydown.escape)="closeEditProfile()">
+    <div class="modal modal-sm profile-modal" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title" id="edit-profile-title">Editar perfil</h3>
+        <button type="button" class="modal-close" (click)="closeEditProfile()" aria-label="Cerrar">✕</button>
+      </div>
+      <form class="modal-body profile-form" (ngSubmit)="saveProfile()">
+        <label for="profile-name">Nombre</label>
+        <input id="profile-name" name="userName" type="text" maxlength="40" autocomplete="name"
+               [(ngModel)]="nameDraft" [disabled]="savingProfile" required autofocus>
+        <p class="profile-hint">Es el nombre que se muestra en tu perfil y en los informes PDF. El email no se puede cambiar.</p>
+        @if (profileError) {
+          <p class="profile-error" role="alert">{{ profileError }}</p>
+        }
+        <div class="profile-actions">
+          <button type="button" class="profile-btn profile-btn--ghost" (click)="closeEditProfile()" [disabled]="savingProfile">Cancelar</button>
+          <button type="submit" class="profile-btn profile-btn--primary" [disabled]="savingProfile">
+            {{ savingProfile ? 'Guardando…' : 'Guardar' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

@@ -28,4 +28,8 @@ export interface Transaction {
   imageBase64?: string | null;
   imageName?: string | null;
   imageType?: string | null;
+  /** Pagado/cobrado en efectivo */
+  paidWithCash?: boolean;
+  /** Movimiento técnico: retirada, ingreso de efectivo o ajuste de saldo */
+  specialType?: 'CASH_WITHDRAWAL' | 'CASH_DEPOSIT' | 'BALANCE_ADJUSTMENT' | null;
 }

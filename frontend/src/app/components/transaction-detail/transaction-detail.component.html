@@ -59,13 +59,21 @@
                 </div>
 
                 <div>
-                  <p class="text-xs uppercase tracking-[0.2em] text-slate-400">Detalle de transacción</p>
-                  <h1 class="text-2xl sm:text-3xl font-bold leading-tight text-white mt-1">
+                  <h1 class="text-2xl sm:text-3xl font-bold leading-tight text-white">
                     {{ transaction.title }}
                   </h1>
                   <p class="text-sm text-slate-400 mt-1">
                     {{ transaction.date | date:"EEEE, d 'de' MMMM 'de' y":'':'es' }}
                   </p>
+                  @if (transaction.specialType === 'CASH_WITHDRAWAL') {
+                    <span class="detail-chip">🏧 Retirada de efectivo · no cuenta como gasto</span>
+                  } @else if (transaction.specialType === 'CASH_DEPOSIT') {
+                    <span class="detail-chip">🏦 Efectivo ingresado en el banco · no cuenta como ingreso</span>
+                  } @else if (transaction.specialType === 'BALANCE_ADJUSTMENT') {
+                    <span class="detail-chip">⚖️ Ajuste del saldo {{ transaction.paidWithCash ? 'en efectivo' : 'del banco' }} · fuera de estadísticas</span>
+                  } @else if (transaction.paidWithCash) {
+                    <span class="detail-chip detail-chip--cash">💵 {{ transaction.type === 'INCOME' ? 'Cobrado' : 'Pagado' }} en efectivo</span>
+                  }
                 </div>
               </div>
 
@@ -174,13 +182,15 @@
             }
 
             <div class="flex flex-col sm:flex-row sm:justify-end gap-3 pt-2">
-              <button
-                type="button"
-                class="px-5 py-2.5 rounded-xl border border-slate-600 bg-slate-700 text-slate-100 hover:bg-slate-600 transition"
-                (click)="onEditTransaction()"
-              >
-                Editar transacción
-              </button>
+              @if (!transaction.specialType) {
+                <button
+                  type="button"
+                  class="px-5 py-2.5 rounded-xl border border-slate-600 bg-slate-700 text-slate-100 hover:bg-slate-600 transition"
+                  (click)="onEditTransaction()"
+                >
+                  Editar transacción
+                </button>
+              }
               <button
                 type="button"
                 class="detail-delete-button px-5 py-2.5 rounded-xl border border-rose-500/30 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25 transition"
@@ -353,8 +363,19 @@
         <h3 class="text-lg font-bold text-slate-100">¿Marcar deuda como pagada?</h3>
         <p class="text-sm text-slate-400">
           Vas a saldar la deuda de <strong class="text-slate-200">{{ pendingDebtConfirm.name }}</strong>.
-          Esta acción generará un ingreso de ajuste en tu cuenta y no se puede deshacer.
+          Se registrará como cobro en tu cuenta (sin contar en las estadísticas).
         </p>
+        <fieldset class="debt-method">
+          <legend>¿Cómo te lo ha pagado?</legend>
+          <div class="debt-method-options">
+            <label [class.is-active]="!debtPaidInCash">
+              <input type="radio" name="debtMethod" [checked]="!debtPaidInCash" (change)="debtPaidInCash = false"> 🏦 Banco / Bizum
+            </label>
+            <label [class.is-active]="debtPaidInCash">
+              <input type="radio" name="debtMethod" [checked]="debtPaidInCash" (change)="debtPaidInCash = true"> 💵 Efectivo
+            </label>
+          </div>
+        </fieldset>
         <div class="flex gap-3 pt-2">
           <button
             (click)="pendingDebtConfirm = null"

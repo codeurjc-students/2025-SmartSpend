@@ -60,6 +60,7 @@ public class GlobalOverviewService {
         accounts.sort(Comparator.comparing(BankAccount::getId));
 
         BigDecimal totalBalance = BigDecimal.ZERO;
+        BigDecimal totalCash = BigDecimal.ZERO;
         BigDecimal totalIncome = BigDecimal.ZERO;
         BigDecimal totalExpenses = BigDecimal.ZERO;
         List<BigDecimal[]> perAccount = new ArrayList<>();
@@ -68,6 +69,7 @@ public class GlobalOverviewService {
             BigDecimal expenses = nz(transactionRepository.findTotalByAccountAndDateRangeAndType(account.getId(), from, to, TransactionType.EXPENSE));
             perAccount.add(new BigDecimal[]{income, expenses});
             totalBalance = totalBalance.add(nz(account.getCurrentBalance()));
+            totalCash = totalCash.add(nz(account.getCashBalance()));
             totalIncome = totalIncome.add(income);
             totalExpenses = totalExpenses.add(expenses);
         }
@@ -78,7 +80,7 @@ public class GlobalOverviewService {
             BigDecimal income = perAccount.get(i)[0];
             BigDecimal expenses = perAccount.get(i)[1];
             accountSummaries.add(new AccountSummary(
-                a.getId(), a.getAccountName(), nz(a.getCurrentBalance()),
+                a.getId(), a.getAccountName(), nz(a.getCurrentBalance()), nz(a.getCashBalance()),
                 income, expenses, income.subtract(expenses), percentage(expenses, totalExpenses)));
         }
 
@@ -98,7 +100,7 @@ public class GlobalOverviewService {
             .sorted(Comparator.comparing(CategorySummary::amount).reversed())
             .toList();
 
-        return new GlobalOverviewDto(year, month, totalBalance, totalIncome, totalExpenses,
+        return new GlobalOverviewDto(year, month, totalBalance, totalCash, totalIncome, totalExpenses,
             totalIncome.subtract(totalExpenses), accountSummaries, topCategories);
     }
 

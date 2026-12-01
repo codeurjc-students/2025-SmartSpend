@@ -12,6 +12,7 @@ export interface FinancialReport {
   scopeLabel: string;
   accountNames: string[];
   currentBalance: number;
+  currentCash: number;
   income: number;
   expenses: number;
   net: number;
@@ -55,4 +56,6 @@ export interface ReportTransactionLine {
   account: string;
   type: 'INCOME' | 'EXPENSE';
   amount: number;
+  /** Pagado/cobrado en efectivo */
+  cash: boolean;
 }

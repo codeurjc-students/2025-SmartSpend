@@ -17,6 +17,25 @@ public class UserController {
     @Autowired
     private UserService userService;
 
+    @org.springframework.web.bind.annotation.GetMapping("/me")
+    public ResponseEntity<com.smartspend.user.dtos.UserProfileDto> getProfile(@AuthenticationPrincipal String userEmail) {
+        return ResponseEntity.ok(userService.getProfile(userEmail));
+    }
+
+    @PatchMapping("/me")
+    public ResponseEntity<com.smartspend.user.dtos.UserProfileDto> updateProfile(
+            @AuthenticationPrincipal String userEmail,
+            @jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody com.smartspend.user.dtos.UpdateProfileDto request) {
+        return ResponseEntity.ok(userService.updateUserName(userEmail, request.userName()));
+    }
+
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    public ResponseEntity<java.util.Map<String, String>> handleValidation(org.springframework.web.bind.MethodArgumentNotValidException ex) {
+        String message = ex.getBindingResult().getFieldErrors().stream()
+            .findFirst().map(e -> e.getDefaultMessage()).orElse("Datos no válidos");
+        return ResponseEntity.badRequest().body(java.util.Map.of("message", message));
+    }
+
     @PatchMapping("/me/accept-privacy")
     public ResponseEntity<Void> acceptPrivacyPolicy(@AuthenticationPrincipal String userEmail) {
         userService.acceptPrivacyPolicy(userEmail);

@@ -2803,6 +2803,1181 @@
       ]
     },
     {
+      "name": "Cash",
+      "description": "Efectivo por cuenta: gastos en efectivo, saldo negativo, retirada de cajero, ingreso en banco, cuadrar saldo, edición y borrado. Criterios de aceptación del refinamiento.",
+      "item": [
+        {
+          "name": "001 - Create account with initial cash",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const a = pm.response.json();",
+                  "pm.test(\"Bank and cash balances are set separately\", function () {",
+                  "    pm.expect(Number(a.currentBalance)).to.eql(500);",
+                  "    pm.expect(Number(a.cashBalance)).to.eql(50);",
+                  "});",
+                  "pm.environment.set(\"cashAccountId\", a.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accountName\": \"Cuenta Efectivo CI\",\n  \"initialBalance\": 500,\n  \"initialCash\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "002 - Cash expense only lowers cash (criterio 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Transaction is marked as paid with cash\", function () {",
+                  "    pm.expect(t.paidWithCash).to.eql(true);",
+                  "    pm.expect(Number(t.beforeBalance)).to.eql(50);",
+                  "});",
+                  "pm.environment.set(\"cashExpenseId\", t.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Café\",\n  \"amount\": 10,\n  \"type\": \"EXPENSE\",\n  \"date\": \"{{today}}\",\n  \"recurrence\": \"NONE\",\n  \"accountId\": {{cashAccountId}},\n  \"categoryId\": {{budgetCategoryId}},\n  \"paidWithCash\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "003 - Balances after cash expense",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function balances() {",
+                  "    const a = pm.response.json();",
+                  "    return { bank: Number(a.currentBalance), cash: Number(a.cashBalance) };",
+                  "}",
+                  "",
+                  "pm.test(\"Cash 40, bank untouched at 500\", function () {",
+                  "    const b = balances();",
+                  "    pm.expect(b.cash).to.be.closeTo(40, 0.001);",
+                  "    pm.expect(b.bank).to.be.closeTo(500, 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "004 - Cash can go negative (criterio 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 (not blocked)\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.environment.set(\"negativeCashExpenseId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cena\",\n  \"amount\": 55,\n  \"type\": \"EXPENSE\",\n  \"date\": \"{{today}}\",\n  \"recurrence\": \"NONE\",\n  \"accountId\": {{cashAccountId}},\n  \"categoryId\": {{budgetCategoryId}},\n  \"paidWithCash\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "005 - Cash is negative",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function balances() {",
+                  "    const a = pm.response.json();",
+                  "    return { bank: Number(a.currentBalance), cash: Number(a.cashBalance) };",
+                  "}",
+                  "",
+                  "pm.test(\"Cash is -15\", function () {",
+                  "    pm.expect(balances().cash).to.be.closeTo(-15, 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "006 - Withdraw 100 from ATM (criterio 3)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Withdrawal is a technical movement excluded from stats\", function () {",
+                  "    pm.expect(t.specialType).to.eql(\"CASH_WITHDRAWAL\");",
+                  "    pm.expect(t.excludeFromStats).to.eql(true);",
+                  "});",
+                  "pm.environment.set(\"withdrawalId\", t.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}/cash/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}",
+                "cash",
+                "withdraw"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "007 - Bank 400 and cash +100",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function balances() {",
+                  "    const a = pm.response.json();",
+                  "    return { bank: Number(a.currentBalance), cash: Number(a.cashBalance) };",
+                  "}",
+                  "",
+                  "pm.test(\"Bank 400 and cash 85\", function () {",
+                  "    const b = balances();",
+                  "    pm.expect(b.bank).to.be.closeTo(400, 0.001);",
+                  "    pm.expect(b.cash).to.be.closeTo(85, 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "008 - Withdraw without enough bank balance is blocked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400 with message\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().message).to.include(\"Saldo insuficiente\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}/cash/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}",
+                "cash",
+                "withdraw"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "009 - Deposit 20 of cash into the bank",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    pm.expect(pm.response.json().specialType).to.eql(\"CASH_DEPOSIT\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}/cash/deposit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}",
+                "cash",
+                "deposit"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "010 - Deposit more cash than available is blocked",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}/cash/deposit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}",
+                "cash",
+                "deposit"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "011 - Adjust cash to the real amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const t = pm.response.json();",
+                  "pm.test(\"Adjustment is excluded from stats and applies to cash\", function () {",
+                  "    pm.expect(t.specialType).to.eql(\"BALANCE_ADJUSTMENT\");",
+                  "    pm.expect(t.excludeFromStats).to.eql(true);",
+                  "    pm.expect(t.paidWithCash).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}/adjust",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}",
+                "adjust"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"target\": \"CASH\",\n  \"newBalance\": 60\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "012 - Balances after deposit and adjustment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function balances() {",
+                  "    const a = pm.response.json();",
+                  "    return { bank: Number(a.currentBalance), cash: Number(a.cashBalance) };",
+                  "}",
+                  "",
+                  "pm.test(\"Bank 420 and cash 60\", function () {",
+                  "    const b = balances();",
+                  "    pm.expect(b.bank).to.be.closeTo(420, 0.001);",
+                  "    pm.expect(b.cash).to.be.closeTo(60, 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "013 - Withdrawal cannot be edited",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/{{withdrawalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "{{withdrawalId}}"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Hack",
+                  "type": "text"
+                },
+                {
+                  "key": "amount",
+                  "value": "1",
+                  "type": "text"
+                },
+                {
+                  "key": "type",
+                  "value": "EXPENSE",
+                  "type": "text"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-01-01",
+                  "type": "text"
+                },
+                {
+                  "key": "recurrence",
+                  "value": "NONE",
+                  "type": "text"
+                },
+                {
+                  "key": "accountId",
+                  "value": "{{cashAccountId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{budgetCategoryId}}",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "014 - Edit cash expense to card moves money back",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 and no longer cash\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().paidWithCash).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/{{cashExpenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "{{cashExpenseId}}"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "value": "Café",
+                  "type": "text"
+                },
+                {
+                  "key": "amount",
+                  "value": "10",
+                  "type": "text"
+                },
+                {
+                  "key": "type",
+                  "value": "EXPENSE",
+                  "type": "text"
+                },
+                {
+                  "key": "date",
+                  "value": "{{today}}",
+                  "type": "text"
+                },
+                {
+                  "key": "recurrence",
+                  "value": "NONE",
+                  "type": "text"
+                },
+                {
+                  "key": "accountId",
+                  "value": "{{cashAccountId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "{{budgetCategoryId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "paidWithCash",
+                  "value": "false",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "015 - Balances after switching to card",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function balances() {",
+                  "    const a = pm.response.json();",
+                  "    return { bank: Number(a.currentBalance), cash: Number(a.cashBalance) };",
+                  "}",
+                  "",
+                  "pm.test(\"Cash +10 back (70) and bank -10 (410)\", function () {",
+                  "    const b = balances();",
+                  "    pm.expect(b.cash).to.be.closeTo(70, 0.001);",
+                  "    pm.expect(b.bank).to.be.closeTo(410, 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "016 - Delete cash expense restores only cash (criterio 4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/{{negativeCashExpenseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "{{negativeCashExpenseId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "017 - Cash restored, bank unchanged",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function balances() {",
+                  "    const a = pm.response.json();",
+                  "    return { bank: Number(a.currentBalance), cash: Number(a.cashBalance) };",
+                  "}",
+                  "",
+                  "pm.test(\"Cash 125 and bank 410\", function () {",
+                  "    const b = balances();",
+                  "    pm.expect(b.cash).to.be.closeTo(125, 0.001);",
+                  "    pm.expect(b.bank).to.be.closeTo(410, 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "018 - Delete withdrawal reverts bank and cash",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/{{withdrawalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "{{withdrawalId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "019 - Balances after deleting withdrawal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function balances() {",
+                  "    const a = pm.response.json();",
+                  "    return { bank: Number(a.currentBalance), cash: Number(a.cashBalance) };",
+                  "}",
+                  "",
+                  "pm.test(\"Bank 510 and cash 25\", function () {",
+                  "    const b = balances();",
+                  "    pm.expect(b.bank).to.be.closeTo(510, 0.001);",
+                  "    pm.expect(b.cash).to.be.closeTo(25, 0.001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{cashAccountId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "{{cashAccountId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "020 - Filter only cash movements",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Only cash movements are returned\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const content = pm.response.json().content;",
+                  "    pm.expect(content.length).to.be.above(0);",
+                  "    pm.expect(content.every(t => t.paidWithCash === true)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/account/{{cashAccountId}}/paginated?paymentMethod=CASH&size=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "account",
+                "{{cashAccountId}}",
+                "paginated"
+              ],
+              "query": [
+                {
+                  "key": "paymentMethod",
+                  "value": "CASH"
+                },
+                {
+                  "key": "size",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "021 - Withdrawals do not count in global stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Account summary exposes cash separately\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const g = pm.response.json();",
+                  "    const a = g.accounts.find(x => x.id === Number(pm.environment.get(\"cashAccountId\")));",
+                  "    pm.expect(Number(a.cashBalance)).to.be.closeTo(25, 0.001);",
+                  "    pm.expect(Number(a.balance)).to.be.closeTo(510, 0.001);",
+                  "    // Solo queda el café (10 €, ya con tarjeta): retirada, depósito y ajuste no cuentan",
+                  "    pm.expect(Number(a.expenses)).to.be.closeTo(10, 0.001);",
+                  "    pm.expect(Number(a.income)).to.be.closeTo(0, 0.001);",
+                  "    pm.expect(Number(g.totalCash)).to.be.at.least(25);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/charts/global?year={{currentYear}}&month={{currentMonth}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "charts",
+                "global"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "{{currentYear}}"
+                },
+                {
+                  "key": "month",
+                  "value": "{{currentMonth}}"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "022 - Get transaction of another user - Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/transactions/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "transactions",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "023 - Cash operations on an account that is not yours - Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/999999/cash/withdraw",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "accounts",
+                "999999",
+                "cash",
+                "withdraw"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "description": "Perfil del usuario (/api/v1/users/me): leer y cambiar el nombre visible.",
+      "item": [
+        {
+          "name": "001 - Get profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 with the user email\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().email).to.eql(pm.environment.get(\"testEmail\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "002 - Update profile name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Name is updated and trimmed\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().userName).to.eql(\"Usuario CI\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"  Usuario CI  \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "003 - Empty name - Bad Request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "me"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userName\": \"   \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Cleanup",
       "description": "Borra el usuario de CI y todos sus datos (cuentas, movimientos, deudas) para no dejar basura en la base de datos.",
       "item": [

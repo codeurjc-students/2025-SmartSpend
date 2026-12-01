@@ -15,6 +15,8 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     List<Category> findByUserUserIdAndType(Long userId, TransactionType type);
     
     Category findByName(String name);
+
+    java.util.Optional<Category> findFirstByNameAndTypeAndIsDefaultTrue(String name, TransactionType type);
    
     long countByIsDefaultTrue();
 

@@ -547,3 +547,13 @@ a:hover {
   justify-content: center;
   width: 100%;
 }
+
+/* Selección de texto con el acento de la app (en vez del azul del navegador) */
+::selection {
+  background: rgba(34, 211, 238, 0.32);
+  color: inherit;
+}
+
+html.light-theme ::selection {
+  background: rgba(8, 145, 178, 0.22);
+}

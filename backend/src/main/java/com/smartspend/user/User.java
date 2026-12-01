@@ -30,6 +30,7 @@ public class User {
     private String userEmail;
 
     @Column(nullable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String userHashedPassword;
 
     @OneToMany(mappedBy = "user")

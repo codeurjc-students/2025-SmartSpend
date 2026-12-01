@@ -36,7 +36,18 @@
             <!-- Details block -->
             <div class="transaction-details-block">
               <h4 class="transaction-title">{{ transaction.title }}</h4>
-              <p class="transaction-category-name">{{ transaction.category.name }}</p>
+              <p class="transaction-category-name">
+                {{ transaction.category.name }}
+                @if (transaction.specialType === 'CASH_WITHDRAWAL') {
+                  <span class="tx-tag">🏧 Retirada</span>
+                } @else if (transaction.specialType === 'CASH_DEPOSIT') {
+                  <span class="tx-tag">🏦 Ingreso al banco</span>
+                } @else if (transaction.specialType === 'BALANCE_ADJUSTMENT') {
+                  <span class="tx-tag">⚖️ Ajuste{{ transaction.paidWithCash ? ' efectivo' : ' banco' }}</span>
+                } @else if (transaction.paidWithCash) {
+                  <span class="tx-tag tx-tag--cash">💵 Efectivo</span>
+                }
+              </p>
             </div>
             <!-- Amount and date block -->
             <div class="transaction-amount-block">

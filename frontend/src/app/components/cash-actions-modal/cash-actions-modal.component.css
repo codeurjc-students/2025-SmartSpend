@@ -1,0 +1,198 @@
+:host { --muted: #94a3b8; }
+
+.cash-overlay { z-index: 9000; padding: 16px; }
+
+.cash-modal {
+  width: 420px;
+  max-width: 100%;
+  border-radius: 18px;
+  transform: none !important;
+}
+
+.cash-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.2rem 1.5rem 1.4rem;
+}
+
+.cash-account {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent-teal);
+}
+
+.cash-balances {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem;
+}
+
+.cash-balances div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--surface-panel-border);
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.cash-balances span { font-size: 0.78rem; color: var(--muted); }
+
+.cash-balances strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-negative { color: var(--color-danger) !important; }
+
+.cash-form label,
+.cash-target legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.cash-target {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.cash-target legend { margin-bottom: 0.4rem; }
+
+.cash-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.cash-segment label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 42px;
+  border-radius: 11px;
+  border: 1px solid var(--surface-panel-border);
+  cursor: pointer;
+}
+
+.cash-segment label.is-active {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+.cash-segment input { accent-color: var(--color-primary); }
+
+.cash-segment label:has(input:focus-visible) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.cash-amount { position: relative; }
+
+.cash-amount input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.6rem 2.2rem 0.6rem 0.8rem;
+  border-radius: 11px;
+  border: 1px solid var(--surface-panel-border);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 1.2rem;
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cash-amount input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 25%, transparent);
+}
+
+.cash-amount span {
+  position: absolute;
+  right: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.cash-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.cash-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.cash-preview span:first-child { color: var(--muted); }
+
+.cash-error {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-danger);
+}
+
+.cash-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.cash-btn {
+  min-height: 42px;
+  padding: 0.55rem 1.1rem;
+  border-radius: 11px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.cash-btn--ghost {
+  border: 1px solid var(--surface-panel-border);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.cash-btn--primary {
+  border: 1px solid var(--color-primary-dark);
+  background: var(--color-primary-dark);
+  color: #fff;
+}
+
+.cash-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.cash-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .cash-actions { flex-direction: column-reverse; }
+  .cash-actions .cash-btn { width: 100%; }
+}
+
+/* Texto secundario legible sobre fondo claro (contraste >= 4.5:1) */
+:host-context(html.light-theme) {
+  --muted: #64748b;
+}

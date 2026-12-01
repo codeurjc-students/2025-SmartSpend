@@ -35,6 +35,8 @@ export interface GlobalOverview {
   month: number | null;
   /** Saldo actual sumando cuentas (no depende del período) */
   totalBalance: number;
+  /** Efectivo de todas las cuentas (aparte del banco) */
+  totalCash: number;
   income: number;
   expenses: number;
   net: number;
@@ -46,6 +48,7 @@ export interface GlobalAccountSummary {
   id: number;
   name: string;
   balance: number;
+  cashBalance: number;
   income: number;
   expenses: number;
   net: number;

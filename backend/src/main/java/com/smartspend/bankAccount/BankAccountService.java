@@ -28,6 +28,7 @@ public class BankAccountService {
         BigDecimal initialBalance = bankAccountDto.initialBalance() != null ? bankAccountDto.initialBalance() : BigDecimal.ZERO;
 
         BankAccount newAcount = new BankAccount(user, bankAccountDto.accountName(), initialBalance);
+        newAcount.setCashBalance(bankAccountDto.initialCash() != null ? bankAccountDto.initialCash() : BigDecimal.ZERO);
         
         return bankAccountRepository.save(newAcount);
     }

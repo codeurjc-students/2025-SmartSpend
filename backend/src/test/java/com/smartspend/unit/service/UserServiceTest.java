@@ -1,5 +1,7 @@
 package com.smartspend.unit.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import com.smartspend.budget.BudgetRepository;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -88,5 +90,19 @@ class UserServiceTest {
 
         assertThrows(EntityNotFoundException.class,
             () -> userService.deleteAccount("ghost@test.com"));
+    }
+
+    // --- profile ---
+
+    @Test
+    void shouldReturnAndUpdateProfileName() {
+        when(userRepository.findByUserEmail("juan@test.com")).thenReturn(Optional.of(testUser));
+
+        var updated = userService.updateUserName("juan@test.com", "  Juan Manuel  ");
+
+        assertEquals("Juan Manuel", updated.userName());
+        assertEquals("juan@test.com", updated.email());
+        assertEquals("Juan Manuel", userService.getProfile("juan@test.com").userName());
+        verify(userRepository).save(testUser);
     }
 }

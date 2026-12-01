@@ -17,5 +17,14 @@ public record CreateTransactionDto(
     Long categoryId,
     BigDecimal personalAmount,
     Boolean excludeFromStats,
-    List<DebtDto> debts
-) {}
+    List<DebtDto> debts,
+    /** true = pagado/cobrado en efectivo (afecta al efectivo de la cuenta, no al banco) */
+    Boolean paidWithCash
+) {
+    public CreateTransactionDto(String title, String description, BigDecimal amount, TransactionType type,
+                                LocalDate date, Recurrence recurrence, Long accountId, Long categoryId,
+                                BigDecimal personalAmount, Boolean excludeFromStats, List<DebtDto> debts) {
+        this(title, description, amount, type, date, recurrence, accountId, categoryId,
+             personalAmount, excludeFromStats, debts, null);
+    }
+}

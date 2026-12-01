@@ -2,8 +2,8 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject } from 'rxjs';
-import { debounceTime, takeUntil } from 'rxjs/operators';
+import { Subject, combineLatest } from 'rxjs';
+import { debounceTime, takeUntil, filter, distinctUntilChanged } from 'rxjs/operators';
 import { TransactionService } from '../../services/transaction/transaction.service';
 import { PaginatedResponse, TransactionFilters } from '../../interfaces/pagination.interface';
 import { ActiveAccountService } from '../../services/active-account/active-account.service';
@@ -67,9 +67,16 @@ export class AllTransactionsComponent implements OnInit, OnDestroy {
         this.applyFilters();
       });
 
-    this.route.queryParamMap
+    // Espera a tener cuenta activa (puede llegar después si se entra directamente en /all-transactions)
+    combineLatest([
+      this.route.queryParamMap,
+      this.activeAccountService.activeAccount$.pipe(
+        filter((account): account is NonNullable<typeof account> => !!account),
+        distinctUntilChanged((a, b) => a.id === b.id)
+      )
+    ])
       .pipe(takeUntil(this.destroy$))
-      .subscribe(params => {
+      .subscribe(([params]) => {
         const filter = params.get('filter');
         const shouldApplyPending = filter === 'pending-debts';
 

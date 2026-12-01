@@ -237,6 +237,36 @@
                 />
             </div>
           </div>
+          <!-- Método: banco/tarjeta o efectivo (no en traspasos) -->
+          @if (!isTransferSelected) {
+            <div class="cash-method md:col-span-2">
+              <span class="block text-sm text-slate-400 mb-1" id="cash-method-label">
+                {{ transactionForm.get('type')?.value === 'INCOME' ? '¿Dónde entra el dinero?' : '¿Cómo lo pagas?' }}
+              </span>
+              <div class="cash-toggle" role="radiogroup" aria-labelledby="cash-method-label">
+                <button type="button" role="radio"
+                        [attr.aria-checked]="!transactionForm.get('paidWithCash')?.value"
+                        [class.is-active]="!transactionForm.get('paidWithCash')?.value"
+                        (click)="transactionForm.get('paidWithCash')?.setValue(false)">
+                  🏦 {{ transactionForm.get('type')?.value === 'INCOME' ? 'Al banco' : 'Tarjeta / banco' }}
+                </button>
+                <button type="button" role="radio"
+                        [attr.aria-checked]="!!transactionForm.get('paidWithCash')?.value"
+                        [class.is-active]="!!transactionForm.get('paidWithCash')?.value"
+                        (click)="transactionForm.get('paidWithCash')?.setValue(true)">
+                  💵 Efectivo
+                </button>
+              </div>
+              @if (transactionForm.get('paidWithCash')?.value) {
+                <p class="cash-hint">
+                  Se {{ transactionForm.get('type')?.value === 'INCOME' ? 'suma al' : 'descuenta del' }} efectivo de
+                  <strong>{{ currentAccount?.accountName }}</strong>
+                  ({{ (currentAccount?.cashBalance ?? 0) | number:'1.2-2' }} €). El saldo del banco no cambia.
+                </p>
+              }
+            </div>
+          }
+
           <!-- GASTO COMPARTIDO (solo EXPENSE) -->
           @if (isExpenseSelected) {
             <div class="md:col-span-2">

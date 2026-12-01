@@ -47,7 +47,9 @@ export class CreateTransactionModalComponent implements OnInit, OnChanges, OnDes
     categoryId: [null as string | null],
     date: [this.getTodayDate(), Validators.required],
     originAccountId: [null as number | null],
-    destinationAccountId: [null as number | null]
+    destinationAccountId: [null as number | null],
+    /** Pagado/cobrado en efectivo: afecta al efectivo de la cuenta, no al banco */
+    paidWithCash: [false]
   });
 
   selectedImageFile: File | null = null;
@@ -153,6 +155,7 @@ export class CreateTransactionModalComponent implements OnInit, OnChanges, OnDes
         recurrence: this.transactionToEdit.recurrence as TransactionRecurrence,
         categoryId: this.transactionToEdit.category.id.toString(),
         date: this.transactionToEdit.date,
+        paidWithCash: !!this.transactionToEdit.paidWithCash,
         originAccountId: this.transactionToEdit.accountId,
         destinationAccountId: null
       });
@@ -385,6 +388,7 @@ export class CreateTransactionModalComponent implements OnInit, OnChanges, OnDes
       categoryId: formValue.categoryId!,
       date: formValue.date || this.getTodayDate(),
       accountId: this.currentAccount!.id,
+      paidWithCash: !!formValue.paidWithCash,
       imageFile: this.selectedImageFile || undefined
     };
 
@@ -413,6 +417,7 @@ export class CreateTransactionModalComponent implements OnInit, OnChanges, OnDes
       categoryId: formValue.categoryId!,
       date: formValue.date || this.getTodayDate(),
       accountId: this.currentAccount!.id,
+      paidWithCash: !!formValue.paidWithCash,
       imageFile: this.selectedImageFile || undefined,
       ...(this.isSharedMode && this.sharedDebts.length > 0 && {
         personalAmount: this.personalAmount,
@@ -597,7 +602,8 @@ export class CreateTransactionModalComponent implements OnInit, OnChanges, OnDes
       categoryId: null,
       date: this.getTodayDate(),
       originAccountId: this.currentAccount?.id ?? null,
-      destinationAccountId: null
+      destinationAccountId: null,
+      paidWithCash: false
     });
     this.clearImage();
     this.resetSharedMode();

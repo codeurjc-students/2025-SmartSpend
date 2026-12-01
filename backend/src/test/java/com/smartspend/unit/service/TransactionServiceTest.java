@@ -414,8 +414,8 @@ public class TransactionServiceTest {
         // When
         when(userRepository.findByUserEmail("test@example.com")).thenReturn(Optional.of(testUser));
         when(transactionRepository.findById(200L)).thenReturn(Optional.of(adjustment));
-        when(debtRepository.findByTransaction_Account_IdAndNameAndAmount(testAccount.getId(), "Maria", adjustmentAmount))
-            .thenReturn(Optional.of(debt));
+        when(debtRepository.findByTransaction_Account_IdAndNameAndAmountAndIsPaidTrue(testAccount.getId(), "Maria", adjustmentAmount))
+            .thenReturn(List.of(debt));
             
         transactionService.deleteAdjustmentAndRestoreDebt(200L, "test@example.com");
         
@@ -1029,8 +1029,8 @@ public class TransactionServiceTest {
         );
 
         when(userRepository.findByUserEmail("test@example.com")).thenReturn(Optional.of(testUser));
-        when(bankAccountRepository.findById(1L)).thenReturn(Optional.of(testAccount));
-        when(bankAccountRepository.findById(2L)).thenReturn(Optional.of(destinationAccount));
+        when(bankAccountRepository.findByIdAndUser_UserId(1L, 1L)).thenReturn(Optional.of(testAccount));
+        when(bankAccountRepository.findByIdAndUser_UserId(2L, 1L)).thenReturn(Optional.of(destinationAccount));
         mockTransferDefaultCategories();
         when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
             Transaction tx = invocation.getArgument(0);
@@ -1095,8 +1095,8 @@ public class TransactionServiceTest {
         );
 
         when(userRepository.findByUserEmail("test@example.com")).thenReturn(Optional.of(testUser));
-        when(bankAccountRepository.findById(1L)).thenReturn(Optional.of(testAccount));
-        when(bankAccountRepository.findById(2L)).thenReturn(Optional.of(destinationAccount));
+        when(bankAccountRepository.findByIdAndUser_UserId(1L, 1L)).thenReturn(Optional.of(testAccount));
+        when(bankAccountRepository.findByIdAndUser_UserId(2L, 1L)).thenReturn(Optional.of(destinationAccount));
         mockTransferDefaultCategories();
         when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -1158,7 +1158,7 @@ public class TransactionServiceTest {
         );
 
         when(userRepository.findByUserEmail("test@example.com")).thenReturn(Optional.of(testUser));
-        when(bankAccountRepository.findById(999L)).thenReturn(Optional.empty());
+        when(bankAccountRepository.findByIdAndUser_UserId(999L, 1L)).thenReturn(Optional.empty());
 
         // When / Then
         RuntimeException exception = org.junit.jupiter.api.Assertions.assertThrows(
@@ -1166,7 +1166,7 @@ public class TransactionServiceTest {
             () -> transactionService.createTransfers(request, "test@example.com")
         );
 
-        assertEquals("Origin account not found", exception.getMessage());
+        assertEquals("Unauthorized to transfer with these accounts", exception.getMessage());
     }
 
     @Test
@@ -1184,8 +1184,8 @@ public class TransactionServiceTest {
         );
 
         when(userRepository.findByUserEmail("test@example.com")).thenReturn(Optional.of(testUser));
-        when(bankAccountRepository.findById(1L)).thenReturn(Optional.of(testAccount));
-        when(bankAccountRepository.findById(999L)).thenReturn(Optional.empty());
+        when(bankAccountRepository.findByIdAndUser_UserId(1L, 1L)).thenReturn(Optional.of(testAccount));
+        when(bankAccountRepository.findByIdAndUser_UserId(999L, 1L)).thenReturn(Optional.empty());
         mockTransferDefaultCategories();
 
         // When / Then
@@ -1194,7 +1194,7 @@ public class TransactionServiceTest {
             () -> transactionService.createTransfers(request, "test@example.com")
         );
 
-        assertEquals("Destination account not found", exception.getMessage());
+        assertEquals("Unauthorized to transfer with these accounts", exception.getMessage());
     }
 
     @Test
@@ -1217,8 +1217,8 @@ public class TransactionServiceTest {
         );
 
         when(userRepository.findByUserEmail("test@example.com")).thenReturn(Optional.of(testUser));
-        when(bankAccountRepository.findById(1L)).thenReturn(Optional.of(testAccount));
-        when(bankAccountRepository.findById(2L)).thenReturn(Optional.of(destinationAccount));
+        when(bankAccountRepository.findByIdAndUser_UserId(1L, 1L)).thenReturn(Optional.of(testAccount));
+        when(bankAccountRepository.findByIdAndUser_UserId(2L, 1L)).thenReturn(Optional.of(destinationAccount));
         mockTransferDefaultCategories();
         when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> invocation.getArgument(0));
 

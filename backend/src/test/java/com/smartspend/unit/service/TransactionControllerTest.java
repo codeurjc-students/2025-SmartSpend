@@ -88,6 +88,7 @@ class TransactionControllerTest {
             new BigDecimal("100.00"),
             20L,
             true,
+            "CASH",
             PageRequest.of(0, 5)
         )).thenReturn(page);
 
@@ -101,6 +102,7 @@ class TransactionControllerTest {
             new BigDecimal("100.00"),
             20L,
             true,
+            "CASH",
             PageRequest.of(0, 5),
             authentication
         );
@@ -133,7 +135,7 @@ class TransactionControllerTest {
 
     @Test
     void shouldReturnTransactionByIdWhenExists() {
-        when(transactionService.getTransactionById(5L)).thenReturn(Optional.of(sampleResponse(5L, "Found")));
+        when(transactionService.getTransactionByIdForUser(5L, "owner@test.com")).thenReturn(Optional.of(sampleResponse(5L, "Found")));
 
         ResponseEntity<TransactionResponseDto> response = controller.getTransactionById(5L, authentication);
 
@@ -143,7 +145,7 @@ class TransactionControllerTest {
 
     @Test
     void shouldReturnNotFoundWhenTransactionByIdMissing() {
-        when(transactionService.getTransactionById(5L)).thenReturn(Optional.empty());
+        when(transactionService.getTransactionByIdForUser(5L, "owner@test.com")).thenReturn(Optional.empty());
 
         ResponseEntity<TransactionResponseDto> response = controller.getTransactionById(5L, authentication);
 
@@ -257,9 +259,9 @@ class TransactionControllerTest {
 
     @Test
     void shouldMarkDebtAsPaid() {
-        when(transactionService.markDebtAsPaid(12L, 3L, "owner@test.com")).thenReturn(sampleResponse(12L, "Debt paid"));
+        when(transactionService.markDebtAsPaid(12L, 3L, "owner@test.com", true)).thenReturn(sampleResponse(12L, "Debt paid"));
 
-        ResponseEntity<TransactionResponseDto> response = controller.markDebtAsPaid(12L, 3L, authentication);
+        ResponseEntity<TransactionResponseDto> response = controller.markDebtAsPaid(12L, 3L, true, authentication);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("Debt paid", response.getBody().title());

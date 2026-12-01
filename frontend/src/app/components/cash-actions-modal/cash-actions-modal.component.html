@@ -1,0 +1,82 @@
+<div class="modal-overlay show cash-overlay" (click)="close()">
+  <div class="modal modal-sm cash-modal" role="dialog" aria-modal="true" aria-labelledby="cash-modal-title" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3 class="modal-title" id="cash-modal-title">{{ title }}</h3>
+      <button type="button" class="modal-close" (click)="close()" aria-label="Cerrar">✕</button>
+    </div>
+
+    <form class="modal-body cash-form" (ngSubmit)="submit()">
+      <p class="cash-account">{{ account.accountName }}</p>
+
+      <div class="cash-balances">
+        <div>
+          <span>🏦 Banco</span>
+          <strong>{{ bank | currency:'EUR':'symbol':'1.2-2':'es' }}</strong>
+        </div>
+        <div>
+          <span>💵 Efectivo</span>
+          <strong [class.is-negative]="cash < 0">{{ cash | currency:'EUR':'symbol':'1.2-2':'es' }}</strong>
+        </div>
+      </div>
+
+      @if (mode === 'adjust') {
+        <fieldset class="cash-target">
+          <legend>¿Qué saldo quieres cuadrar?</legend>
+          <div class="cash-segment">
+            <label [class.is-active]="adjustTarget === 'CASH'">
+              <input type="radio" name="target" [checked]="adjustTarget === 'CASH'" (change)="setTarget('CASH')" [disabled]="saving"> 💵 Efectivo
+            </label>
+            <label [class.is-active]="adjustTarget === 'BANK'">
+              <input type="radio" name="target" [checked]="adjustTarget === 'BANK'" (change)="setTarget('BANK')" [disabled]="saving"> 🏦 Banco
+            </label>
+          </div>
+        </fieldset>
+
+        <label for="cash-new-balance">Saldo real que tienes ahora</label>
+        <div class="cash-amount">
+          <input id="cash-new-balance" name="newBalance" type="number" step="0.01" inputmode="decimal"
+                 [(ngModel)]="newBalance" [disabled]="saving" required>
+          <span aria-hidden="true">€</span>
+        </div>
+        @if (newBalance !== null && adjustDiff !== 0) {
+          <p class="cash-hint">
+            Se registrará un ajuste de
+            <strong [class.is-negative]="adjustDiff < 0">{{ adjustDiff > 0 ? '+' : '' }}{{ adjustDiff | currency:'EUR':'symbol':'1.2-2':'es' }}</strong>
+            que no cuenta como ingreso ni gasto.
+          </p>
+        }
+      } @else {
+        <label for="cash-amount">Importe</label>
+        <div class="cash-amount">
+          <input id="cash-amount" name="amount" type="number" step="0.01" min="0.01" inputmode="decimal"
+                 placeholder="0,00" [(ngModel)]="amount" [disabled]="saving" required autofocus>
+          <span aria-hidden="true">€</span>
+        </div>
+        <p class="cash-hint">
+          {{ mode === 'withdraw'
+            ? 'Como sacar dinero del cajero: pasa del banco a tu efectivo. No cuenta como gasto; los gastos los registras cuando pagues en efectivo.'
+            : 'Como ingresar billetes en el banco: pasa de tu efectivo al banco. No cuenta como ingreso.' }}
+        </p>
+      }
+
+      @if (preview; as p) {
+        <div class="cash-preview" aria-live="polite">
+          <span>Quedará:</span>
+          <span>🏦 {{ p.bank | currency:'EUR':'symbol':'1.2-2':'es' }}</span>
+          <span [class.is-negative]="p.cash < 0">💵 {{ p.cash | currency:'EUR':'symbol':'1.2-2':'es' }}</span>
+        </div>
+      }
+
+      @if (error) {
+        <p class="cash-error" role="alert">{{ error }}</p>
+      }
+
+      <div class="cash-actions">
+        <button type="button" class="cash-btn cash-btn--ghost" (click)="close()" [disabled]="saving">Cancelar</button>
+        <button type="submit" class="cash-btn cash-btn--primary" [disabled]="saving">
+          {{ saving ? 'Guardando…' : (mode === 'withdraw' ? 'Sacar efectivo' : mode === 'deposit' ? 'Ingresar en el banco' : 'Corregir saldo') }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

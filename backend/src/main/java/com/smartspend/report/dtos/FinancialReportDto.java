@@ -25,6 +25,8 @@ public record FinancialReportDto(
     String scopeLabel,
     List<String> accountNames,
     BigDecimal currentBalance,
+    /** Efectivo actual de las cuentas del informe (aparte del saldo bancario) */
+    BigDecimal currentCash,
     BigDecimal income,
     BigDecimal expenses,
     BigDecimal net,
@@ -42,7 +44,7 @@ public record FinancialReportDto(
 
     public record BudgetLine(String name, BigDecimal amount, BigDecimal spent, int percentage, String status) {}
 
-    /** amount: en gastos, la parte del usuario (importe efectivo) */
+    /** amount: en gastos, la parte del usuario (importe efectivo); cash = pagado/cobrado en efectivo */
     public record TransactionLine(LocalDate date, String title, String category, String categoryColor,
-                                  String account, String type, BigDecimal amount) {}
+                                  String account, String type, BigDecimal amount, boolean cash) {}
 }

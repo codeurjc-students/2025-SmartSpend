@@ -50,6 +50,22 @@
       </div>
     }
 
+    <!-- Método: banco/tarjeta o efectivo -->
+    @if (showType) {
+      <div class="filter-field">
+        <label class="filter-label">Método</label>
+        <select
+          [(ngModel)]="filters.paymentMethod"
+          (ngModelChange)="onFilterChange()"
+          class="filter-select"
+          aria-label="Filtrar por método: banco o efectivo">
+          <option [ngValue]="null">Todos</option>
+          <option value="BANK">🏦 Banco / tarjeta</option>
+          <option value="CASH">💵 Efectivo</option>
+        </select>
+      </div>
+    }
+
     <!-- Filtro de deudas pendientes -->
     @if (showPendingToggle) {
       <div class="filter-field">
