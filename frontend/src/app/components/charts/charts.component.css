@@ -104,3 +104,27 @@
     height: 18rem;
   }
 }
+
+/* Encabezado de la sección por cuenta (debajo de la visión global) */
+.account-detail-heading {
+  margin: 0 0 1rem;
+}
+
+.account-detail-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent-teal);
+}
+
+.account-detail-heading h2 {
+  margin: 0.2rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+:host-context(html.light-theme) .account-detail-heading h2 {
+  color: #0f172a;
+}

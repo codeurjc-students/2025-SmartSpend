@@ -1,0 +1,104 @@
+<section class="global-card" aria-labelledby="global-overview-title">
+  <header class="global-head">
+    <div>
+      <p class="kicker">Todas tus cuentas</p>
+      <h2 id="global-overview-title">Visión global</h2>
+      @if (data) {
+        <p class="period">{{ periodLabel }} · los traspasos entre tus cuentas no cuentan como ingreso ni gasto</p>
+      }
+    </div>
+  </header>
+
+  @if (loading && !data) {
+    <div class="global-state"><span class="spinner" aria-hidden="true"></span> Cargando visión global…</div>
+  } @else if (error && !data) {
+    <div class="global-state global-state--error">
+      No se pudo cargar la visión global.
+      <button type="button" class="retry-btn" (click)="load()">Reintentar</button>
+    </div>
+  } @else if (data) {
+    <!-- KPIs -->
+    <dl class="kpis" [class.is-refreshing]="loading">
+      <div class="kpi kpi--balance">
+        <dt>Saldo total actual</dt>
+        <dd>{{ data.totalBalance | currency:'EUR':'symbol':'1.2-2':'es' }}</dd>
+      </div>
+      <div class="kpi">
+        <dt>Ingresos</dt>
+        <dd class="is-in">{{ data.income | currency:'EUR':'symbol':'1.2-2':'es' }}</dd>
+      </div>
+      <div class="kpi">
+        <dt>Gastos</dt>
+        <dd class="is-out">{{ data.expenses | currency:'EUR':'symbol':'1.2-2':'es' }}</dd>
+      </div>
+      <div class="kpi">
+        <dt>Neto del período</dt>
+        <dd [class.is-in]="data.net >= 0" [class.is-out]="data.net < 0">
+          {{ data.net >= 0 ? '+' : '' }}{{ data.net | currency:'EUR':'symbol':'1.2-2':'es' }}
+        </dd>
+      </div>
+    </dl>
+
+    <div class="global-grid" [class.is-refreshing]="loading">
+      <!-- Por cuenta -->
+      <div class="global-block">
+        <h3>Por cuenta</h3>
+        @if (data.accounts.length === 0) {
+          <p class="empty">Todavía no tienes cuentas.</p>
+        } @else {
+          <ul class="account-list">
+            @for (a of data.accounts; track a.id) {
+              <li class="account-item">
+                <div class="account-top">
+                  <span class="account-name">{{ a.name }}</span>
+                  <span class="account-balance">{{ a.balance | currency:'EUR':'symbol':'1.2-2':'es' }}</span>
+                </div>
+                <div class="share-bar" role="img" [attr.aria-label]="a.name + ': ' + accountBalanceShare(a.balance) + ' % del saldo total'">
+                  <div class="share-fill" [style.width.%]="accountBalanceShare(a.balance)"></div>
+                </div>
+                <div class="account-flow">
+                  <span class="is-in">↑ {{ a.income | currency:'EUR':'symbol':'1.0-0':'es' }}</span>
+                  <span class="is-out">↓ {{ a.expenses | currency:'EUR':'symbol':'1.0-0':'es' }}</span>
+                  <span class="muted">{{ a.expenseShare }} % del gasto</span>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <!-- Categorías -->
+      <div class="global-block">
+        <h3>¿En qué se va el dinero?</h3>
+        @if (data.topCategories.length === 0) {
+          <p class="empty">No hay gastos en este período.</p>
+        } @else {
+          <ul class="category-list">
+            @for (c of visibleCategories; track c.id) {
+              <li class="category-item">
+                <div class="category-top">
+                  <span class="category-name">
+                    <span class="category-icon" aria-hidden="true">{{ c.icon }}</span>{{ c.name }}
+                  </span>
+                  <span class="category-amount">
+                    {{ c.amount | currency:'EUR':'symbol':'1.2-2':'es' }}
+                    <span class="muted">· {{ c.percentage }} %</span>
+                  </span>
+                </div>
+                <div class="category-bar" aria-hidden="true">
+                  <div class="category-fill" [style.width.%]="categoryBarWidth(c)" [style.background]="c.color || '#64748b'"></div>
+                </div>
+              </li>
+            }
+          </ul>
+          @if (otherCategories; as other) {
+            <p class="others">
+              + {{ other.count }} {{ other.count === 1 ? 'categoría más' : 'categorías más' }} ·
+              {{ other.amount | currency:'EUR':'symbol':'1.2-2':'es' }} ({{ other.percentage }} %)
+            </p>
+          }
+        }
+      </div>
+    </div>
+  }
+</section>

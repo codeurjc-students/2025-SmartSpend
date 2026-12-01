@@ -22,6 +22,9 @@ public class ChartsController {
 
     @Autowired
     private AnalysisService analysisService;
+
+    @Autowired
+    private GlobalOverviewService globalOverviewService;
     
     /**
      * Obtiene estadísticas de categorías por mes para un gráfico de pastel
@@ -32,6 +35,21 @@ public class ChartsController {
      * @param authentication Usuario autenticado
      * @return Datos para el gráfico de pastel
      */
+    /**
+     * Visión global de todas las cuentas del usuario en un mes (si se indica month) o en el año completo.
+     */
+    @GetMapping("/global")
+    public ResponseEntity<?> getGlobalOverview(
+            @RequestParam int year,
+            @RequestParam(required = false) Integer month,
+            Authentication authentication) {
+        try {
+            return ResponseEntity.ok(globalOverviewService.getOverview(authentication.getName(), year, month));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", e.getMessage()));
+        }
+    }
+
     @GetMapping("/pie/monthly")
     public ResponseEntity<PieChartDto> getPieChartByMonth(
             @RequestParam Long accountId,

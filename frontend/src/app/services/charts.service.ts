@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { environment } from '../environments/environment';
-import { PieChartDto, BarLineChartDto, ComparisonChartDto, TimelineChartDto, TransactionType } from '../interfaces/chart.interface';
+import { PieChartDto, BarLineChartDto, ComparisonChartDto, TimelineChartDto, TransactionType, GlobalOverview } from '../interfaces/chart.interface';
 
 @Injectable({
   providedIn: 'root'
@@ -12,6 +12,15 @@ export class ChartsService {
   private baseUrl = `${environment.apiUrl}/charts`;
 
   constructor(private http: HttpClient) {}
+
+  /** Visión global de todas las cuentas: mes concreto o, sin month, el año completo */
+  getGlobalOverview(year: number, month?: number | null): Observable<GlobalOverview> {
+    let params = new HttpParams().set('year', year);
+    if (month) {
+      params = params.set('month', month);
+    }
+    return this.http.get<GlobalOverview>(`${this.baseUrl}/global`, { params });
+  }
 
   /**
    * Obtiene datos para gráfico de pastel mensual

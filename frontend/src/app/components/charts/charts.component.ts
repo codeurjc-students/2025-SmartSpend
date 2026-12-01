@@ -15,11 +15,12 @@ import { CategoryService } from '../../services/category/category.service';
 import { Category } from '../../interfaces/category.interface';
 import { Transaction } from '../../interfaces/transaction.interface';
 import { TransactionFilters } from '../../interfaces/pagination.interface';
+import { GlobalOverviewComponent } from './global-overview/global-overview.component';
 
 @Component({
   selector: 'app-charts',
   standalone: true,
-  imports: [FormsModule, NgApexchartsModule, DecimalPipe, DatePipe, RouterLink],
+  imports: [FormsModule, NgApexchartsModule, DecimalPipe, DatePipe, RouterLink, GlobalOverviewComponent],
   templateUrl: './charts.component.html',
   styleUrls: ['./charts.component.css']
 })
@@ -358,6 +359,11 @@ export class ChartsComponent implements OnInit, OnDestroy {
   }
 
   onAccountChange() { this.closeDetails(); this.loadCharts(); }
+  get selectedAccountName(): string {
+    const account = this.bankAccounts.find(a => Number(a.id) === Number(this.selectedAccountId));
+    return account?.accountName ?? 'Cuenta';
+  }
+
   onDateChange() { this.closeDetails(); this.loadCharts(); }
   onViewTypeChange() { this.loadCharts(); }
 
