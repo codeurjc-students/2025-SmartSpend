@@ -21,6 +21,23 @@ public class UserService {
     @Autowired private CategoryRepository categoryRepository;
     @Autowired private BudgetRepository budgetRepository;
 
+    @Transactional(readOnly = true)
+    public com.smartspend.user.dtos.UserProfileDto getProfile(String email) {
+        User user = userRepository.findByUserEmail(email)
+            .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado: " + email));
+        return new com.smartspend.user.dtos.UserProfileDto(user.getUserName(), user.getUserEmail(), user.getPrivacyPolicyAccepted());
+    }
+
+    /** Cambia el nombre visible del usuario (el email no se puede cambiar) */
+    @Transactional
+    public com.smartspend.user.dtos.UserProfileDto updateUserName(String email, String userName) {
+        User user = userRepository.findByUserEmail(email)
+            .orElseThrow(() -> new EntityNotFoundException("Usuario no encontrado: " + email));
+        user.setUserName(userName.trim());
+        userRepository.save(user);
+        return new com.smartspend.user.dtos.UserProfileDto(user.getUserName(), user.getUserEmail(), user.getPrivacyPolicyAccepted());
+    }
+
     @Transactional
     public void acceptPrivacyPolicy(String email) {
         User user = userRepository.findByUserEmail(email)

@@ -1,4 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BankAccount, BankAccountServiceService } from '../../services/bankAccount/bank-account-service.service';
@@ -18,7 +19,7 @@ interface UserInfo {
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [AccountFormComponent, CurrencyPipe],
+  imports: [AccountFormComponent, CurrencyPipe, FormsModule],
   templateUrl: './profile.component.html',
   styleUrl: './profile.component.css'
 })
@@ -35,6 +36,13 @@ export class ProfileComponent implements OnInit {
   isDeleting = false;
   showDeleteConfirm = false;
 
+  /** Nombre visible del usuario (GET /users/me) */
+  userName = '';
+  showEditProfile = false;
+  nameDraft = '';
+  savingProfile = false;
+  profileError: string | null = null;
+
   constructor(
     private authService: AuthService,
     private bankAccountService: BankAccountServiceService,
@@ -46,6 +54,7 @@ export class ProfileComponent implements OnInit {
   ngOnInit(): void {
     this.loadUserProfile();
     this.loadBankAccounts();
+    this.loadUserName();
   }
 
   private loadUserProfile(): void {
@@ -116,9 +125,52 @@ export class ProfileComponent implements OnInit {
     this.router.navigate(['/login']);
   }
 
+  private loadUserName(): void {
+    this.http.get<{ userName: string }>('/api/v1/users/me').subscribe({
+      next: (profile) => this.userName = profile.userName,
+      error: () => this.userName = ''
+    });
+  }
+
+  /** Nombre a mostrar: el guardado o, si no hay, la parte del email antes de la @ */
+  get displayName(): string {
+    return this.userName || (this.userInfo?.sub ?? 'Usuario').split('@')[0];
+  }
+
   editProfile(): void {
-    // Implementar la funcionalidad de editar perfil
-    console.log('Editar perfil');
+    this.nameDraft = this.userName;
+    this.profileError = null;
+    this.showEditProfile = true;
+  }
+
+  closeEditProfile(): void {
+    if (this.savingProfile) return;
+    this.showEditProfile = false;
+  }
+
+  saveProfile(): void {
+    const name = this.nameDraft.trim();
+    if (!name) {
+      this.profileError = 'El nombre no puede estar vacío.';
+      return;
+    }
+    if (name.length > 40) {
+      this.profileError = 'El nombre admite como máximo 40 caracteres.';
+      return;
+    }
+    this.savingProfile = true;
+    this.profileError = null;
+    this.http.patch<{ userName: string }>('/api/v1/users/me', { userName: name }).subscribe({
+      next: (profile) => {
+        this.userName = profile.userName;
+        this.savingProfile = false;
+        this.showEditProfile = false;
+      },
+      error: (err) => {
+        this.savingProfile = false;
+        this.profileError = err?.error?.message || 'No se pudo guardar el nombre.';
+      }
+    });
   }
 
   addBankAccount(): void {
