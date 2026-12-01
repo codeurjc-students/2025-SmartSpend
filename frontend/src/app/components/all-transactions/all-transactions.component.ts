@@ -10,6 +10,7 @@ import { ActiveAccountService } from '../../services/active-account/active-accou
 import { Transaction } from '../../interfaces/transaction.interface';
 import { TransactionListComponent } from '../transaction-list/transaction-list.component';
 import { TransactionFiltersComponent } from '../transaction-filters/transaction-filters.component';
+import { ConfirmDialogService } from '../../services/confirm-dialog/confirm-dialog.service';
 
 @Component({
   selector: 'app-all-transactions',
@@ -51,7 +52,8 @@ export class AllTransactionsComponent implements OnInit, OnDestroy {
     private transactionService: TransactionService,
     private activeAccountService: ActiveAccountService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private confirmDialog: ConfirmDialogService
   ) {}
 
   ngOnInit() {
@@ -188,8 +190,14 @@ export class AllTransactionsComponent implements OnInit, OnDestroy {
     console.log('Edit transaction:', transactionId);
   }
 
-  onDeleteTransaction(transactionId: number) {
-    if (confirm('¿Estás seguro de que quieres eliminar esta transacción?')) {
+  async onDeleteTransaction(transactionId: number) {
+    const confirmed = await this.confirmDialog.confirm({
+      title: 'Eliminar transacción',
+      message: 'Esta acción no se puede deshacer. El saldo de la cuenta se recalculará automáticamente.',
+      confirmText: 'Eliminar',
+      tone: 'danger'
+    });
+    if (confirmed) {
       this.transactionService.deleteTransaction(transactionId).subscribe({
         next: () => {
           this.transactions = this.transactions.filter(t => t.id !== transactionId);

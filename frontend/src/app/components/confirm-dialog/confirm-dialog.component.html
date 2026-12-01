@@ -1,0 +1,49 @@
+@if (confirmDialog.dialog(); as d) {
+  <div class="modal-overlay show confirm-overlay" (click)="confirmDialog.close(false)">
+    <div
+      class="modal modal-sm confirm-modal"
+      [class.tone-success]="d.tone === 'success'"
+      [class.tone-danger]="d.tone === 'danger'"
+      [class.tone-info]="d.tone === 'info'"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="confirm-dialog-title"
+      aria-describedby="confirm-dialog-message"
+      (click)="$event.stopPropagation()">
+
+      <div class="confirm-body">
+        <div class="confirm-icon" aria-hidden="true">
+          @switch (d.tone) {
+            @case ('success') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            }
+            @case ('danger') {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            }
+            @default {
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            }
+          }
+        </div>
+
+        <h3 id="confirm-dialog-title" class="confirm-title">{{ d.title }}</h3>
+        <p id="confirm-dialog-message" class="confirm-message">{{ d.message }}</p>
+
+        @if (d.highlight) {
+          <p class="confirm-highlight">{{ d.highlight }}</p>
+        }
+      </div>
+
+      <div class="confirm-actions">
+        @if (!d.alertOnly) {
+          <button type="button" class="confirm-btn confirm-btn--ghost" (click)="confirmDialog.close(false)">
+            {{ d.cancelText }}
+          </button>
+        }
+        <button #confirmButton type="button" class="confirm-btn confirm-btn--primary" (click)="confirmDialog.close(true)">
+          {{ d.confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

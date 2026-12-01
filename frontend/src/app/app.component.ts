@@ -8,6 +8,7 @@ import { filter } from 'rxjs/operators';
 import { ThemeService } from './services/theme/theme.service';
 import { AuthService } from './services/auth/auth.service';
 import { TutorialModalComponent } from './components/tutorial-modal/tutorial-modal.component';
+import { ConfirmDialogComponent } from './components/confirm-dialog/confirm-dialog.component';
 
 declare const gtag: (...args: unknown[]) => void;
 
@@ -19,6 +20,7 @@ declare const gtag: (...args: unknown[]) => void;
     NavBarComponent,
     CommonModule,
     TutorialModalComponent,
+    ConfirmDialogComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
