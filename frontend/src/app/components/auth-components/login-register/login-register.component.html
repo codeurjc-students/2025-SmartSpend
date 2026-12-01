@@ -5,6 +5,12 @@
     <h2 class="form-title">Iniciar sesión</h2>
     <p class="auth-subtitle">Accede para ver tus movimientos y previsiones.</p>
 
+    @if (sessionExpired) {
+      <div class="session-expired-banner" role="status">
+        Tu sesión ha caducado por seguridad. Vuelve a iniciar sesión para continuar.
+      </div>
+    }
+
     <form (ngSubmit)="onSubmit()" #loginForm="ngForm">
 
       <div class="form-group">

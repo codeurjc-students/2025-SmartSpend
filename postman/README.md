@@ -66,3 +66,29 @@ Puedes agregar más requests a la collection según vayas desarrollando nuevos e
 - Categorías
 - Reportes
 - etc.
+## Tests de integración con Newman
+
+La colección `postman_collection.json` se ejecuta en CI con Newman (`docker/docker-compose-ci.yml`). Carpetas:
+
+| Carpeta | Qué valida |
+|---|---|
+| Authentication | Registro (usuario `ci_user_<timestamp>`) y login |
+| Bank Accounts | Alta y consulta de cuentas |
+| Transaction | Alta y borrado de un movimiento |
+| Recurring - Pay early | `POST /transactions/{id}/pay-early`: crea el hijo con fecha de hoy, descuenta el saldo, adelanta `nextRecurrenceDate` un periodo, rechaza series no activas (400) y peticiones sin token (401/403) |
+| Cleanup | `DELETE /users/me`: borra el usuario de CI con todas sus cuentas y movimientos para no dejar datos en la base de datos |
+
+### Ejecutar en local contra H2 (sin tocar la base de datos real)
+
+```bash
+# 1. Backend con H2 en memoria y HTTPS en 8443
+cd backend
+mvn spring-boot:run -Dspring-boot.run.profiles=ssl \
+  -Dspring-boot.run.arguments="--spring.flyway.enabled=false --spring.jpa.defer-datasource-initialization=false"
+
+# 2. Newman (en otra terminal)
+cd postman
+npx newman run postman_collection.json \
+  -e SmartSpend-Environment-CI.postman_environment.json \
+  --env-var baseUrl=https://localhost:8443/api/v1 --insecure
+```

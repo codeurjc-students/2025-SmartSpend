@@ -207,6 +207,14 @@ public class TransactionController {
         return ResponseEntity.ok(Map.of("message", message));
     }
 
+    @PostMapping("/{transactionId}/pay-early")
+    public ResponseEntity<TransactionResponseDto> payRecurrenceEarly(
+            @PathVariable Long transactionId,
+            Authentication authentication) {
+        String userEmail = authentication.getName();
+        return ResponseEntity.ok(transactionService.payRecurrenceEarly(transactionId, userEmail));
+    }
+
     @PostMapping("/transfer")
     public ResponseEntity<TransferResponseDto> resolveTransferBetweenAccounts(
         @Valid @RequestBody TransferRequestDto request, Authentication authentication

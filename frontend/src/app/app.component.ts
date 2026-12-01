@@ -6,7 +6,9 @@ import { NavBarComponent } from './components/nav-bar/nav-bar.component';
 import { CommonModule } from '@angular/common';
 import { filter } from 'rxjs/operators';
 import { ThemeService } from './services/theme/theme.service';
+import { AuthService } from './services/auth/auth.service';
 import { TutorialModalComponent } from './components/tutorial-modal/tutorial-modal.component';
+import { ConfirmDialogComponent } from './components/confirm-dialog/confirm-dialog.component';
 
 declare const gtag: (...args: unknown[]) => void;
 
@@ -18,6 +20,7 @@ declare const gtag: (...args: unknown[]) => void;
     NavBarComponent,
     CommonModule,
     TutorialModalComponent,
+    ConfirmDialogComponent,
   ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
@@ -32,7 +35,7 @@ export class AppComponent implements OnInit {
   showOnboarding = false;
   isAuthRoute = false;
 
-  constructor(private router: Router, private themeService: ThemeService) {
+  constructor(private router: Router, private themeService: ThemeService, private authService: AuthService) {
     this.themeService.init();
     const authRoutes = ['/login', '/register'];
     this.showNavbar = !authRoutes.some(route => this.router.url.includes(route));
@@ -41,6 +44,7 @@ export class AppComponent implements OnInit {
 
   ngOnInit() {
     this.checkCurrentRoute();
+    this.authService.startSessionWatcher();
 
     this.router.events
       .pipe(filter(event => event instanceof NavigationEnd))

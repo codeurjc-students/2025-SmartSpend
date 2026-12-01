@@ -12,6 +12,10 @@
     <div class="recurring-tree-state recurring-tree-state--error">{{ error }}</div>
   }
 
+  @if (!loading && !error && successMessage) {
+    <div class="pay-success-banner" role="status">{{ successMessage }}</div>
+  }
+
   @if (!loading && !error && cancelError) {
     <div class="cancel-error-banner">{{ cancelError }}</div>
   }
@@ -41,6 +45,21 @@
           <div class="accordion-body">
             <!-- Botón cancelar -->
             <div class="cancel-button-container">
+              @if (canPayEarly(parent)) {
+                <button
+                  type="button"
+                  (click)="payEarly(parent)"
+                  [disabled]="payingId === parent.id"
+                  class="pay-early-btn"
+                >
+                  @if (payingId === parent.id) {
+                    <span class="spinner spinner--light"></span>
+                    Registrando...
+                  } @else {
+                    ✓ Marcar próximo cobro como pagado
+                  }
+                </button>
+              }
               <button
                 type="button"
                 (click)="cancelRecurrence(parent.id)"

@@ -666,6 +666,67 @@ public class TransactionService {
         );
     }
 
+    /**
+     * Registra por adelantado el próximo cobro de una serie recurrente.
+     * Genera el movimiento hijo con fecha de hoy (cuando realmente se paga), actualiza el saldo
+     * y adelanta nextRecurrenceDate un periodo para que el scheduler no lo duplique.
+     */
+    @Transactional
+    public TransactionResponseDto payRecurrenceEarly(Long transactionId, String userEmail) {
+        User user = userRepository.findByUserEmail(userEmail)
+            .orElseThrow(() -> new RuntimeException("User not found"));
+
+        Transaction parent = transactionRepository.findById(transactionId)
+            .orElseThrow(() -> new RuntimeException("Transaction not found"));
+
+        if (!parent.getAccount().getUser().getUserId().equals(user.getUserId())) {
+            throw new RuntimeException("Unauthorized to pay this recurring transaction");
+        }
+
+        if (!Boolean.TRUE.equals(parent.getIsRecurringSeriesParent())
+                || parent.getRecurrence() == null
+                || parent.getRecurrence() == Recurrence.NONE
+                || parent.getNextRecurrenceDate() == null) {
+            throw new IllegalArgumentException("Este movimiento no es una serie recurrente activa.");
+        }
+
+        if (parent.getRecurrenceEndDate() != null
+                && parent.getNextRecurrenceDate().isAfter(parent.getRecurrenceEndDate())) {
+            throw new IllegalArgumentException("La recurrencia ya ha finalizado, no quedan cobros pendientes.");
+        }
+
+        BankAccount account = parent.getAccount();
+        LocalDate today = LocalDate.now();
+
+        Transaction child = Transaction.builder()
+            .title(parent.getTitle())
+            .description(parent.getDescription())
+            .amount(parent.getAmount())
+            .date(today)
+            .type(parent.getType())
+            .recurrence(Recurrence.NONE)
+            .isRecurringSeriesParent(false)
+            .nextRecurrenceDate(null)
+            .category(parent.getCategory())
+            .account(account)
+            .beforeBalance(account.getCurrentBalance())
+            .parentTransaction(parent)
+            .imageData(parent.getImageData())
+            .imageName(parent.getImageName())
+            .imageType(parent.getImageType())
+            .excludeFromStats(Boolean.TRUE.equals(parent.getExcludeFromStats()))
+            .build();
+
+        upadateAccountBalance(child, account);
+        bankAccountRepository.save(account);
+        Transaction savedChild = transactionRepository.save(child);
+
+        parent.setNextRecurrenceDate(calculateNextRecurrenceDate(parent.getNextRecurrenceDate(), parent.getRecurrence()));
+        transactionRepository.save(parent);
+
+        return transactionMapper.toResponseDto(savedChild);
+    }
+
     @Transactional
     public String cancelRecurrence(Long transactionId, String userEmail) {
         User user = userRepository.findByUserEmail(userEmail)

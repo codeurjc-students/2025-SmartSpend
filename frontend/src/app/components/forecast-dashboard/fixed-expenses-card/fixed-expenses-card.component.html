@@ -38,6 +38,18 @@
                 <span>⏳ Estimado {{ getOccurrenceDateThisMonth(expense) | date:"d 'de' MMMM":'':'es' }}</span>
               }
             </span>
+            @if (!isPaidThisMonth(expense)) {
+              <button
+                type="button"
+                class="pay-now-btn"
+                [disabled]="payingId === expense.id"
+                (click)="payEarly(expense, $event)"
+                (keydown.enter)="$event.stopPropagation()"
+                (keydown.space)="$event.stopPropagation()"
+                [attr.aria-label]="'Marcar ' + expense.title + ' como pagado hoy'">
+                {{ payingId === expense.id ? 'Registrando…' : 'Marcar pagado' }}
+              </button>
+            }
           </div>
         </li>
       }

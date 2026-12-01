@@ -71,6 +71,13 @@ export class ForecastDashboardComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Tras marcar un gasto fijo como pagado se recalcula la previsión sin mostrar el spinner */
+  onExpensePaid(): void {
+    if (this.activeAccount?.id) {
+      this.loadForecastData(this.activeAccount.id, true);
+    }
+  }
+
   get fixedExpenseCount(): number {
     return this.fixedExpensesData?.fixedExpenses.length ?? 0;
   }
@@ -79,8 +86,8 @@ export class ForecastDashboardComponent implements OnInit, OnDestroy {
     return this.categoryTrendData ? Object.keys(this.categoryTrendData.categories).length : 0;
   }
 
-  private loadForecastData(accountId: number): void {
-    this.isLoading = true;
+  private loadForecastData(accountId: number, silent = false): void {
+    this.isLoading = !silent;
     this.errorMessage = '';
 
     forkJoin({

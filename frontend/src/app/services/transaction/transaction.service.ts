@@ -117,6 +117,11 @@ export class TransactionService {
     return this.http.delete<void>(`${this.apiUrl}/transactions/${transactionId}`);
   }
 
+  /** Registra hoy el próximo cobro de una serie recurrente y adelanta su siguiente fecha */
+  payRecurrenceEarly(transactionId: number): Observable<Transaction> {
+    return this.http.post<Transaction>(`${this.apiUrl}/transactions/${transactionId}/pay-early`, {});
+  }
+
   cancelRecurrence(transactionId: number): Observable<{ message: string }> {
     return this.http.patch<{ message: string }>(
       `${this.apiUrl}/transactions/${transactionId}/cancel-recurrence`,

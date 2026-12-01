@@ -288,3 +288,15 @@
     max-width: 500px; /* Ancho máximo para escritorios */
   }
 }
+
+.session-expired-banner {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  text-align: left;
+}
