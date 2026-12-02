@@ -1,0 +1,39 @@
+frontend/src/app/components/budgets/budgets.component.css
+  s_dd9d566d4511c5::t_a253a5ed247d1f 43,45-46,759-763
+frontend/src/app/components/cash-actions-modal/cash-actions-modal.component.css
+  s_dd9d566d4511c5::t_63b1936e077a7e 194-198
+frontend/src/app/components/charts/charts.component.css
+  s_dd9d566d4511c5::t_855232c96fb007 113-116,120,318-321
+frontend/src/app/components/charts/charts.component.html
+  s_dd9d566d4511c5::t_6652142ab09c66 154-155
+frontend/src/app/components/charts/global-overview/global-overview.component.css
+  s_dd9d566d4511c5::t_b9d2ab667a739c 250-254
+frontend/src/app/components/charts/global-overview/global-overview.component.html
+  s_dd9d566d4511c5::t_7731de977509c2 6
+frontend/src/app/components/create-transaction-modal/create-transaction-modal.component.css
+  s_dd9d566d4511c5::t_45ca64760673cc 103
+frontend/src/app/components/create-transaction-modal/create-transaction-modal.component.html
+  s_dd9d566d4511c5::t_327dda51cf2fc9 242
+frontend/src/app/components/transaction-list/transaction-list.component.css
+  s_dd9d566d4511c5::t_d7d3b64d82cded 483-489
+frontend/src/app/components/transaction-list/transaction-list.component.html
+  s_dd9d566d4511c5::t_03a5dea91583b2 60
+frontend/src/styles.css
+  s_dd9d566d4511c5::t_3b9b241ba6a06d 550-559
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c49128329b67637cef53c89d5dbee938e6f9de64",
+  "prompts": {},
+  "sessions": {
+    "s_dd9d566d4511c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7222172-6d36-410f-96ad-6faf9950c6b8",
+        "model": "unknown"
+      },
+      "human_author": "Juanmabm24 <jm.bustos.2022@alumnos.urjc.es>"
+    }
+  }
+}
