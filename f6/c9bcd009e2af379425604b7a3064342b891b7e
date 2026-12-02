@@ -1,0 +1,29 @@
+frontend/src/app/components/all-transactions/all-transactions.component.ts
+  s_dd9d566d4511c5::t_765209e384ebd9 5-6,70-77,79
+frontend/src/app/components/forecast-dashboard/forecast-dashboard.component.scss
+  s_dd9d566d4511c5::t_13880785f54685 25,27-28
+frontend/src/app/components/profile/profile.component.html
+  s_dd9d566d4511c5::t_aebfa24c66e44c 61,134,167
+frontend/src/app/components/profile/profile.component.ts
+  s_dd9d566d4511c5::t_24681416e64c4f 1,21
+frontend/src/app/components/transaction-detail/transaction-detail.component.html
+  s_dd9d566d4511c5::t_c3fa7cadd6c096 62
+frontend/src/app/services/active-account/active-account.service.ts
+  s_dd9d566d4511c5::t_f86329a2fd8150 1-3,11-21,25-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f6c9bcd009e2af379425604b7a3064342b891b7e",
+  "prompts": {},
+  "sessions": {
+    "s_dd9d566d4511c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7222172-6d36-410f-96ad-6faf9950c6b8",
+        "model": "unknown"
+      },
+      "human_author": "Juanmabm24 <jm.bustos.2022@alumnos.urjc.es>"
+    }
+  }
+}
