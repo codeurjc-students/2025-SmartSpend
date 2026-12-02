@@ -1,0 +1,35 @@
+backend/src/main/java/com/smartspend/user/UserController.java
+  s_dd9d566d4511c5::t_552913ef04fb40 20-38
+backend/src/main/java/com/smartspend/user/UserService.java
+  s_dd9d566d4511c5::t_2bb29f06a2550d 24-40
+backend/src/main/java/com/smartspend/user/dtos/UpdateProfileDto.java
+  s_dd9d566d4511c5::t_f1d09686c1db7c 1-10
+backend/src/main/java/com/smartspend/user/dtos/UserProfileDto.java
+  s_dd9d566d4511c5::t_9261c53c78d175 1-4
+backend/src/test/java/com/smartspend/unit/service/UserServiceTest.java
+  s_dd9d566d4511c5::t_3fc5158b54afbc 3-4,94-107
+frontend/src/app/components/profile/profile.component.css
+  s_dd9d566d4511c5::t_aba56a60496334 20-112
+frontend/src/app/components/profile/profile.component.html
+  s_dd9d566d4511c5::t_23750232b977c0 29,33,184-210
+frontend/src/app/components/profile/profile.component.ts
+  s_dd9d566d4511c5::t_fe13a1ca1c55b9 2,22,39-45,57,128-139,141-173
+postman/postman_collection.json
+  s_dd9d566d4511c5::t_139d9ed5bdd35c 3851-3979
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "99110d00265fd1be07ac7a12feb8de5f56fd8798",
+  "prompts": {},
+  "sessions": {
+    "s_dd9d566d4511c5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7222172-6d36-410f-96ad-6faf9950c6b8",
+        "model": "unknown"
+      },
+      "human_author": "Juanmabm24 <jm.bustos.2022@alumnos.urjc.es>"
+    }
+  }
+}
