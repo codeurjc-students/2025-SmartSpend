@@ -10,7 +10,7 @@ services:
       SPRING_PROFILES_ACTIVE: docker
 
       # --- AIVEN ---
-      SPRING_DATASOURCE_URL: jdbc:mysql://${AIVEN_DB_HOST}:${AIVEN_DB_PORT}/${AIVEN_DB_NAME}?sslMode=${AIVEN_DB_SSL_MODE}&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_URL: jdbc:postgresql://${AIVEN_DB_HOST}:${AIVEN_DB_PORT}/${AIVEN_DB_NAME}?sslmode=${AIVEN_DB_SSL_MODE:-require}
       SPRING_DATASOURCE_USERNAME: ${AIVEN_DB_USERNAME}
       SPRING_DATASOURCE_PASSWORD: ${AIVEN_DB_PASSWORD}
       

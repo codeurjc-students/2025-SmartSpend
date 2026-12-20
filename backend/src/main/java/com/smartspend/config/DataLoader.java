@@ -83,6 +83,13 @@ public class DataLoader implements CommandLineRunner {
         if (categoryRepository.findByName("Traspaso (Entrada)") == null) {
             categoryRepository.save(new Category("Traspaso (Entrada)", "Traspaso entre cuentas propias", "#6c757d", TransactionType.INCOME, "⇄"));
         }
+        // Mismas categorías que añade Flyway en V2 (en local con H2 Flyway no corre)
+        if (categoryRepository.findFirstByNameAndTypeAndIsDefaultTrue("Regalos", TransactionType.EXPENSE).isEmpty()) {
+            categoryRepository.save(new Category("Regalos", "Regalos y detalles", "#e91e63", TransactionType.EXPENSE, "🎁"));
+        }
+        if (categoryRepository.findFirstByNameAndTypeAndIsDefaultTrue("Bares", TransactionType.EXPENSE).isEmpty()) {
+            categoryRepository.save(new Category("Bares", "Copas, cañas y salidas de bar", "#d35400", TransactionType.EXPENSE, "🍻"));
+        }
 
         System.out.println("✅ Categorías iniciales cargadas: " + categoryRepository.count() + " categorías");
 

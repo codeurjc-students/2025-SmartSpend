@@ -49,7 +49,7 @@ docker run --rm -v smartspend-ci_report-volume:/data -v $(pwd):/backup alpine cp
 El entorno de CI está configurado para usar la base de datos remota de Aiven:
 - Host/puerto/base de datos: `AIVEN_DB_HOST`, `AIVEN_DB_PORT`, `AIVEN_DB_NAME`
 - Credenciales: `AIVEN_DB_USERNAME`, `AIVEN_DB_PASSWORD`
-- SSL MySQL: `AIVEN_DB_SSL_MODE`
+- SSL PostgreSQL (`require`): `AIVEN_DB_SSL_MODE`
 - Puerto aplicación: `8443` (mapeado desde 443 interno)
 - JWT Secret: Clave específica para testing
 - SSL verificación: Deshabilitada para self-signed certificates

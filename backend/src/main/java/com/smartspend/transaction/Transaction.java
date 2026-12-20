@@ -78,8 +78,7 @@ public class Transaction {
     @JsonManagedReference
     private Category category;
 
-    @Lob
-    @Column(name = "image_data", columnDefinition = "LONGBLOB")
+    @Column(name = "image_data", columnDefinition = "bytea")
     @JsonIgnore 
     private byte[] imageData;
 

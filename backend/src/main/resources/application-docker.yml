@@ -12,10 +12,10 @@ server:
 
 spring:
   datasource:
-    url: jdbc:mysql://${AIVEN_DB_HOST}:${AIVEN_DB_PORT}/${AIVEN_DB_NAME}?sslMode=${AIVEN_DB_SSL_MODE}&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    url: jdbc:postgresql://${AIVEN_DB_HOST}:${AIVEN_DB_PORT}/${AIVEN_DB_NAME}?sslmode=${AIVEN_DB_SSL_MODE:require}
     username: ${AIVEN_DB_USERNAME}
     password: ${AIVEN_DB_PASSWORD}
-    driver-class-name: com.mysql.cj.jdbc.Driver
+    driver-class-name: org.postgresql.Driver
 
   jpa:
     hibernate:
@@ -23,7 +23,7 @@ spring:
     show-sql: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.MySQLDialect
+        dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: false
 
   sql:

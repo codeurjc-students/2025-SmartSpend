@@ -2,46 +2,41 @@ name: smartspend-ci
 
 services:
   # Base de datos efímera SOLO para CI: los tests de Newman y las migraciones de Flyway
-  # nunca tocan la base de datos de producción.
-  mysql-ci:
-    image: mysql:8.4
+  # nunca tocan la base de datos de producción. El esquema lo crea Flyway (V1__baseline_postgres.sql).
+  postgres-ci:
+    image: postgres:16
     environment:
-      MYSQL_DATABASE: smartspend_ci
-      MYSQL_USER: smartspend_ci
-      MYSQL_PASSWORD: smartspend_ci
-      MYSQL_ROOT_PASSWORD: smartspend_ci_root
+      POSTGRES_DB: smartspend_ci
+      POSTGRES_USER: smartspend_ci
+      POSTGRES_PASSWORD: smartspend_ci
     tmpfs:
-      - /var/lib/mysql
-    volumes:
-      # Esquema base previo a las migraciones (ver comentario en el fichero)
-      - ./ci/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - /var/lib/postgresql/data
     networks:
       - smartspend-ci
     healthcheck:
-      # Por TCP y contra una tabla: solo responde cuando ha terminado de cargar el esquema base
-      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -usmartspend_ci -psmartspend_ci -e 'SELECT 1 FROM users LIMIT 1' smartspend_ci"]
+      test: ["CMD-SHELL", "pg_isready -U smartspend_ci -d smartspend_ci"]
       interval: 5s
       timeout: 5s
       retries: 30
-      start_period: 20s
+      start_period: 10s
 
   app-ci:
     image: ${DOCKER_HUB_USERNAME}/smartspend:dev
     restart: always
     depends_on:
-      mysql-ci:
+      postgres-ci:
         condition: service_healthy
     ports:
       - "8443:8443"
     environment:
       SPRING_PROFILES_ACTIVE: prod
-      # El perfil prod lee AIVEN_DB_*: se apuntan al MySQL efímero de CI
-      AIVEN_DB_HOST: mysql-ci
-      AIVEN_DB_PORT: 3306
+      # El perfil prod lee AIVEN_DB_*: se apuntan al Postgres efímero de CI
+      AIVEN_DB_HOST: postgres-ci
+      AIVEN_DB_PORT: 5432
       AIVEN_DB_NAME: smartspend_ci
       AIVEN_DB_USERNAME: smartspend_ci
       AIVEN_DB_PASSWORD: smartspend_ci
-      AIVEN_DB_SSL_MODE: DISABLED
+      AIVEN_DB_SSL_MODE: disable
       JWT_SECRET: ${JWT_SECRET}
       KEYSTORE_PASSWORD: ${KEYSTORE_PASSWORD}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
