@@ -1,0 +1,45 @@
+.github/workflows/README-DEPLOY.md
+  s_b3bb55a9fdf694::t_181794e4538c42 42,44-45
+.github/workflows/ci-complete.yml
+  s_b3bb55a9fdf694::t_309ed15305ba9b 43
+backend/pom.xml
+  s_b3bb55a9fdf694::t_438952052eabec 60-61,64-67
+backend/scripts/migrate_mysql_to_postgres.py
+  s_b3bb55a9fdf694::t_b711f6476d3291 1-144
+backend/src/main/java/com/smartspend/transaction/Transaction.java
+  s_b3bb55a9fdf694::t_f23eb2a0a42bbf 81
+backend/src/main/resources/application-docker.yml
+  s_b3bb55a9fdf694::t_12ff997bfe153b 15,18,26
+backend/src/main/resources/application-prod.yml
+  s_b3bb55a9fdf694::t_0ebaa16c35ebd2 22,25,32
+backend/src/main/resources/application.properties
+  s_b3bb55a9fdf694::t_162ce017e3cbe4 5-8
+backend/src/main/resources/db/migration/V1__baseline_postgres.sql
+  s_b3bb55a9fdf694::t_3d85ad11efbd51 1-19,22-29,31-89
+docker/docker-compose-ci.yml
+  s_b3bb55a9fdf694::t_282d618870d4c7 5-7,9-11,13,17,21,27,33-35,39
+docker/docker-compose.yml
+  s_b3bb55a9fdf694::t_bf10f3f9a319d3 13
+backend/src/main/java/com/smartspend/config/DataLoader.java
+  s_b3bb55a9fdf694::t_23fdf471ea9ab6 86-92
+backend/src/main/resources/db/migration/V2__add_regalos_bares_categories.sql
+  s_b3bb55a9fdf694::t_0ff8044e9fa666 1,3,6,10,13
+docker/README-CI.md
+  s_b3bb55a9fdf694::t_4ba7d5cbaa18b3 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "59a6be246ddaa3ccba06417fb8172a1ee34e8662",
+  "prompts": {},
+  "sessions": {
+    "s_b3bb55a9fdf694": {
+      "agent_id": {
+        "tool": "github-copilot-cli",
+        "id": "4f67c0e1-e574-473b-b462-a54e3c47e6b7",
+        "model": "unknown"
+      },
+      "human_author": "Juanmabm24 <jm.bustos.2022@alumnos.urjc.es>"
+    }
+  }
+}
