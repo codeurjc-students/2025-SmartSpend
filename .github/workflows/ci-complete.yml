@@ -40,7 +40,7 @@ jobs:
     needs: [backend-complete]
     env:
       DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
-      # La BD de CI es un MySQL efímero definido en docker/docker-compose-ci.yml (no se usa Aiven)
+      # La BD de CI es un PostgreSQL efímero definido en docker/docker-compose-ci.yml (no se usa Aiven)
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}

@@ -39,10 +39,10 @@ Configura los secretos del repositorio desde la configuracion de GitHub Actions.
 | `AIVEN_DB_NAME` | Nombre de la base de datos |
 | `AIVEN_DB_USERNAME` | Usuario de base de datos |
 | `AIVEN_DB_PASSWORD` | Contrasena de base de datos |
-| `AIVEN_DB_SSL_MODE` | Modo SSL para MySQL |
+| `AIVEN_DB_SSL_MODE` | Modo SSL de PostgreSQL (`require`; en minúsculas, `REQUIRED` es de MySQL y falla) |
 
-> Los tests de Newman de `ci-complete.yml` **no usan Aiven**: se ejecutan contra un MySQL efímero
-> definido en `docker/docker-compose-ci.yml`, con el esquema base de `docker/ci/01-schema.sql`.
+> Los tests de Newman de `ci-complete.yml` **no usan Aiven**: se ejecutan contra un PostgreSQL efímero
+> definido en `docker/docker-compose-ci.yml`; el esquema lo crea Flyway (`V1__baseline_postgres.sql`).
 > Así ni los datos de prueba ni las migraciones de Flyway de una PR llegan a producción antes del merge.
 
 ## URL de produccion
